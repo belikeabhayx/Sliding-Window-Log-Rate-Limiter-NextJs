@@ -1,17 +1,22 @@
 import { NextResponse } from "next/server";
 import { SlidingWindowRateLimiter } from "../../../lib/rate-limiter/core/limiter";
 import { MemoryStorage } from "../../../lib/rate-limiter/storage/memory";
+import { RedisStorage } from "../../../lib/rate-limiter/storage/redis";
 import { SystemClock } from "../../../lib/rate-limiter/core/clock";
 
-// Initialize a singleton instance using in-memory storage for default runtime paths
+// Initialize singleton rate limiters for both persistence modes
 const memoryStorage = new MemoryStorage();
 const systemClock = new SystemClock();
 const localRateLimiter = new SlidingWindowRateLimiter(memoryStorage, systemClock);
 
+// Redis fallback has failOpen enabled so local runs work without active Redis instances
+const redisStorage = new RedisStorage();
+const redisRateLimiter = new SlidingWindowRateLimiter(redisStorage, systemClock, { failOpen: true });
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { identifier, limit, windowMs, cost = 1 } = body;
+    const { identifier, limit, windowMs, cost = 1, engine = "memory" } = body;
 
     // 1. Basic Schema Validation
     if (!identifier || typeof identifier !== "string") {
@@ -24,8 +29,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "windowMs must be a positive number" }, { status: 400 });
     }
 
-    // 2. Perform Rate Limit Evaluation
-    const decision = await localRateLimiter.limit(
+    // 2. Resolve target limiter engine
+    const limiter = engine === "redis" ? redisRateLimiter : localRateLimiter;
+
+    // 3. Perform Rate Limit Evaluation
+    const decision = await limiter.limit(
+
       {
         identifier,
         timestamp: Date.now(),

@@ -1,16 +1,98 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+
+interface EventLog {
+  id: string;
+  timestamp: number;
+  cost: number;
+  allowed: boolean;
+  remaining: number;
+  latencyMs: number;
+  engine: "memory" | "redis";
+}
 
 /**
- * Developer dashboard offering configuration playgrounds and simulation buttons.
- * Leverages React client state to capture rate limit options and engine choices.
+ * Stateful dashboard tracking live logs, engine metrics, latency averages,
+ * and presenting a working client execution console.
  */
 export default function Dashboard() {
   const [limit, setLimit] = useState(10);
   const [windowMs, setWindowMs] = useState(5000);
   const [cost, setCost] = useState(1);
   const [engine, setEngine] = useState<"memory" | "redis">("memory");
+
+  const [logs, setLogs] = useState<EventLog[]>([]);
+  const [acceptedCount, setAcceptedCount] = useState(0);
+  const [rejectedCount, setRejectedCount] = useState(0);
+  const [latestLatency, setLatestLatency] = useState<number | null>(null);
+  const [isPending, setIsPending] = useState(false);
+  const [rps, setRps] = useState(0);
+
+  // Dynamic calculation of RPS (active accepted requests inside the sliding window)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const now = Date.now();
+      const activeInWindow = logs.filter(
+        (log) => log.allowed && now - log.timestamp < windowMs
+      );
+      setRps(activeInWindow.length);
+    }, 100);
+    return () => clearInterval(interval);
+  }, [logs, windowMs]);
+
+  const handleSendRequest = async () => {
+    setIsPending(true);
+    const start = performance.now();
+
+    try {
+      const res = await fetch("/api/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          identifier: "dashboard-client",
+          limit,
+          windowMs,
+          cost,
+          engine,
+        }),
+      });
+
+      const latency = Math.round(performance.now() - start);
+      setLatestLatency(latency);
+
+      const data = await res.json();
+
+      const newLog: EventLog = {
+        id: Math.random().toString(36).slice(2, 11),
+        timestamp: Date.now(),
+        cost,
+        allowed: data.allowed ?? false,
+        remaining: data.remaining ?? 0,
+        latencyMs: latency,
+        engine,
+      };
+
+      setLogs((prev) => [newLog, ...prev].slice(0, 50));
+
+      if (data.allowed) {
+        setAcceptedCount((c) => c + 1);
+      } else {
+        setRejectedCount((c) => c + 1);
+      }
+    } catch (err) {
+      console.error("API error:", err);
+    } finally {
+      setIsPending(false);
+    }
+  };
+
+  const handleResetState = () => {
+    setLogs([]);
+    setAcceptedCount(0);
+    setRejectedCount(0);
+    setLatestLatency(null);
+  };
 
   return (
     <div className="flex h-screen w-screen flex-col bg-zinc-950 text-zinc-100 font-sans antialiased overflow-hidden">
@@ -46,7 +128,7 @@ export default function Dashboard() {
                 <div className="grid grid-cols-2 gap-1 rounded bg-zinc-950 p-0.5 border border-zinc-800">
                   <button
                     onClick={() => setEngine("memory")}
-                    className={`rounded py-1 text-xs font-semibold transition-all ${
+                    className={`rounded py-1 text-xs font-semibold transition-all cursor-pointer ${
                       engine === "memory"
                         ? "bg-zinc-800 text-zinc-100"
                         : "text-zinc-500 hover:text-zinc-300"
@@ -56,7 +138,7 @@ export default function Dashboard() {
                   </button>
                   <button
                     onClick={() => setEngine("redis")}
-                    className={`rounded py-1 text-xs font-semibold transition-all ${
+                    className={`rounded py-1 text-xs font-semibold transition-all cursor-pointer ${
                       engine === "redis"
                         ? "bg-zinc-800 text-zinc-100"
                         : "text-zinc-500 hover:text-zinc-300"
@@ -108,11 +190,18 @@ export default function Dashboard() {
                 />
               </div>
 
-              <button className="mt-2 w-full rounded bg-emerald-600 hover:bg-emerald-500 text-zinc-50 py-2 text-xs font-semibold transition-all">
-                Send Request
+              <button
+                onClick={handleSendRequest}
+                disabled={isPending}
+                className="mt-2 w-full rounded bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-zinc-50 py-2 text-xs font-semibold transition-all cursor-pointer"
+              >
+                {isPending ? "Sending..." : "Send Request"}
               </button>
 
-              <button className="w-full rounded border border-zinc-800 hover:border-zinc-700 text-zinc-400 hover:text-zinc-300 py-1.5 text-xs font-semibold transition-all">
+              <button
+                onClick={handleResetState}
+                className="w-full rounded border border-zinc-800 hover:border-zinc-700 text-zinc-400 hover:text-zinc-300 py-1.5 text-xs font-semibold transition-all cursor-pointer"
+              >
                 Reset Engine State
               </button>
             </div>
@@ -123,10 +212,15 @@ export default function Dashboard() {
         <main className="flex-1 p-6 overflow-y-auto flex flex-col gap-6">
           {/* Top Row: Metrics Cards */}
           <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {["Accepted Requests", "Rejected Requests", "Current Window RPS", "Engine Latency"].map((metric, i) => (
+            {[
+              { label: "Accepted Requests", val: acceptedCount },
+              { label: "Rejected Requests", val: rejectedCount },
+              { label: "Current Window RPS", val: rps },
+              { label: "Engine Latency", val: latestLatency !== null ? `${latestLatency}ms` : "--" },
+            ].map((metric, i) => (
               <div key={i} className="rounded-xl border border-zinc-800 bg-zinc-900/30 p-4 flex flex-col gap-1">
-                <span className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">{metric}</span>
-                <span className="text-2xl font-semibold tracking-tight text-zinc-200 font-mono">--</span>
+                <span className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">{metric.label}</span>
+                <span className="text-2xl font-semibold tracking-tight text-zinc-200 font-mono">{metric.val}</span>
               </div>
             ))}
           </section>
@@ -151,8 +245,41 @@ export default function Dashboard() {
           {/* Bottom Row: Detailed Event Logs */}
           <section className="rounded-xl border border-zinc-800 bg-zinc-900/30 p-5 flex flex-col gap-3 min-h-[200px]">
             <h3 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Live Event Logs</h3>
-            <div className="flex-1 rounded-lg border border-dashed border-zinc-800 flex items-center justify-center text-zinc-500 text-xs">
-              Telemetry Table Loader
+            <div className="flex flex-col gap-1 max-h-60 overflow-y-auto">
+              {logs.length === 0 ? (
+                <div className="flex h-20 items-center justify-center text-xs text-zinc-500">
+                  No requests recorded yet. Click &apos;Send Request&apos; to generate traffic.
+                </div>
+              ) : (
+                logs.map((log) => (
+                  <div key={log.id} className="grid grid-cols-6 items-center border-b border-zinc-800/50 py-2 text-[11px] font-mono">
+                    <div className="text-zinc-500">
+                      {new Date(log.timestamp).toLocaleTimeString() +
+                        "." +
+                        String(log.timestamp % 1000).padStart(3, "0")}
+                    </div>
+                    <div className="text-zinc-300">cost: {log.cost}</div>
+                    <div>
+                      {log.allowed ? (
+                        <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-[9px] font-bold text-emerald-400">
+                          ALLOWED
+                        </span>
+                      ) : (
+                        <span className="rounded bg-rose-500/10 px-2 py-0.5 text-[9px] font-bold text-rose-400">
+                          BLOCKED
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-zinc-300">rem: {log.remaining}</div>
+                    <div className="text-zinc-400">{log.latencyMs}ms</div>
+                    <div>
+                      <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[9px] uppercase text-zinc-400">
+                        {log.engine}
+                      </span>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </section>
         </main>
