@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 
 interface EventLog {
   id: string;
@@ -28,6 +28,110 @@ export default function Dashboard() {
   const [latestLatency, setLatestLatency] = useState<number | null>(null);
   const [isPending, setIsPending] = useState(false);
   const [rps, setRps] = useState(0);
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  // High-performance canvas-based request timeline drawing loop
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let animationFrameId: number;
+
+    const render = () => {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
+
+      const width = rect.width;
+      const height = rect.height;
+
+      // 1. Fill base dark background
+      ctx.fillStyle = "#09090b";
+      ctx.fillRect(0, 0, width, height);
+
+      const now = Date.now();
+      const viewDuration = 10000; // Show a 10s horizontal rolling window
+      const timeToX = (time: number) => {
+        const ratio = (time - (now - viewDuration)) / viewDuration;
+        return ratio * width;
+      };
+
+      // 2. Draw glassmorphic emerald shading for the active sliding window log
+      const windowXStart = timeToX(now - windowMs);
+      const windowXEnd = timeToX(now);
+      ctx.fillStyle = "rgba(16, 185, 129, 0.04)";
+      ctx.fillRect(windowXStart, 0, windowXEnd - windowXStart, height);
+
+      // 3. Draw sliding window boundary line
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.15)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(windowXStart, 0);
+      ctx.lineTo(windowXStart, height);
+      ctx.stroke();
+
+      // 4. Draw horizontal baseline
+      ctx.strokeStyle = "#27272a";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, height / 2);
+      ctx.lineTo(width, height / 2);
+      ctx.stroke();
+
+      // 5. Draw rolling 1-second grid markers and relative labels
+      ctx.fillStyle = "#71717a";
+      ctx.font = "9px monospace";
+      ctx.textAlign = "center";
+      const startSec = Math.floor((now - viewDuration) / 1000) * 1000;
+      for (let t = startSec; t <= now; t += 1000) {
+        const x = timeToX(t);
+        if (x >= 0 && x <= width) {
+          ctx.strokeStyle = "#18181b";
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, height);
+          ctx.stroke();
+
+          const diffSec = Math.round((t - now) / 1000);
+          ctx.fillText(`${diffSec}s`, x, height - 8);
+        }
+      }
+
+      // 6. Draw request nodes with dynamic radius scaled by request cost
+      logs.forEach((log) => {
+        const x = timeToX(log.timestamp);
+        if (x < 0 || x > width) return;
+
+        ctx.beginPath();
+        const radius = Math.min(12, 4 + log.cost * 1.5);
+        ctx.arc(x, height / 2, radius, 0, 2 * Math.PI);
+        if (log.allowed) {
+          ctx.fillStyle = "#10b981"; // Emerald
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = "#10b981";
+        } else {
+          ctx.fillStyle = "#f43f5e"; // Rose
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = "#f43f5e";
+        }
+        ctx.fill();
+        ctx.shadowBlur = 0; // Disable shadows immediately to preserve drawing pipeline performance
+      });
+
+      animationFrameId = requestAnimationFrame(render);
+    };
+
+    render();
+
+    return () => {
+      cancelAnimationFrame(animationFrameId);
+    };
+  }, [logs, windowMs]);
 
   // Dynamic calculation of RPS (active accepted requests inside the sliding window)
   useEffect(() => {
@@ -229,8 +333,11 @@ export default function Dashboard() {
           <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <div className="lg:col-span-2 rounded-xl border border-zinc-800 bg-zinc-900/30 p-5 flex flex-col gap-3 min-h-[300px]">
               <h3 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Live Request Timeline</h3>
-              <div className="flex-1 rounded-lg border border-dashed border-zinc-800 flex items-center justify-center text-zinc-500 text-xs">
-                Timeline Canvas Loader
+              <div className="relative flex-1 min-h-0 w-full">
+                <canvas
+                  ref={canvasRef}
+                  className="absolute inset-0 w-full h-full rounded-lg border border-zinc-800 bg-zinc-950"
+                />
               </div>
             </div>
 
