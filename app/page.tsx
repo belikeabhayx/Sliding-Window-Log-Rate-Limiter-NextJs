@@ -172,6 +172,26 @@ export default function Dashboard() {
       };
     });
 
+  const [isRunningGenerator, setIsRunningGenerator] = useState(false);
+  const [rpsTarget, setRpsTarget] = useState(5);
+
+  const handleSendRef = useRef(handleSendRequest);
+  useEffect(() => {
+    handleSendRef.current = handleSendRequest;
+  });
+
+  // Automated load generator interval loop
+  useEffect(() => {
+    if (!isRunningGenerator) return;
+
+    const intervalMs = 1000 / rpsTarget;
+    const timer = setInterval(() => {
+      handleSendRef.current();
+    }, intervalMs);
+
+    return () => clearInterval(timer);
+  }, [isRunningGenerator, rpsTarget]);
+
   const handleSendRequest = async () => {
     setIsPending(true);
     const start = performance.now();
@@ -321,12 +341,35 @@ export default function Dashboard() {
                 />
               </div>
 
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-semibold text-zinc-500 uppercase">Target Rate (RPS)</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="100"
+                  value={rpsTarget}
+                  onChange={(e) => setRpsTarget(Math.max(1, Math.min(100, parseInt(e.target.value) || 1)))}
+                  className="rounded border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs font-mono text-zinc-200 focus:border-zinc-700 focus:outline-none"
+                />
+              </div>
+
               <button
                 onClick={handleSendRequest}
                 disabled={isPending}
-                className="mt-2 w-full rounded bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-zinc-50 py-2 text-xs font-semibold transition-all cursor-pointer"
+                className="mt-1 w-full rounded bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 text-zinc-200 py-1.5 text-xs font-semibold transition-all cursor-pointer border border-zinc-700"
               >
-                {isPending ? "Sending..." : "Send Request"}
+                {isPending ? "Sending..." : "Send Single Request"}
+              </button>
+
+              <button
+                onClick={() => setIsRunningGenerator(!isRunningGenerator)}
+                className={`w-full rounded py-2 text-xs font-semibold transition-all cursor-pointer ${
+                  isRunningGenerator
+                    ? "bg-rose-600 hover:bg-rose-500 text-zinc-50"
+                    : "bg-emerald-600 hover:bg-emerald-500 text-zinc-50"
+                }`}
+              >
+                {isRunningGenerator ? "Stop Auto-Traffic" : "Start Auto-Traffic"}
               </button>
 
               <button
