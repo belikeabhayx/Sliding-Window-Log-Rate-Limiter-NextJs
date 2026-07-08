@@ -1,11 +1,17 @@
-import React from "react";
+"use client";
+
+import React, { useState } from "react";
 
 /**
- * Baseline developer dashboard layout skeleton.
- * Employs a fixed-height layout grid mimicking high-end monitoring dashboards
- * like Datadog, Grafana, and Chrome DevTools.
+ * Developer dashboard offering configuration playgrounds and simulation buttons.
+ * Leverages React client state to capture rate limit options and engine choices.
  */
 export default function Dashboard() {
+  const [limit, setLimit] = useState(10);
+  const [windowMs, setWindowMs] = useState(5000);
+  const [cost, setCost] = useState(1);
+  const [engine, setEngine] = useState<"memory" | "redis">("memory");
+
   return (
     <div className="flex h-screen w-screen flex-col bg-zinc-950 text-zinc-100 font-sans antialiased overflow-hidden">
       {/* 1. Header Navigation Bar */}
@@ -20,7 +26,7 @@ export default function Dashboard() {
           </span>
         </div>
         <div className="flex items-center gap-4 text-xs font-mono text-zinc-400">
-          <div>Engine: <span className="text-zinc-200 font-bold">MEMORY</span></div>
+          <div>Engine: <span className="text-zinc-200 font-bold uppercase">{engine}</span></div>
           <div className="h-4 w-px bg-zinc-800" />
           <div>Status: <span className="text-emerald-400 font-bold">ACTIVE</span></div>
         </div>
@@ -34,17 +40,81 @@ export default function Dashboard() {
             <h2 className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
               Configuration Playground
             </h2>
-            <div className="h-40 rounded-lg border border-dashed border-zinc-800 flex items-center justify-center text-zinc-500 text-xs">
-              Config Panel Skeleton
+            <div className="flex flex-col gap-3 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-semibold text-zinc-500 uppercase">Engine</label>
+                <div className="grid grid-cols-2 gap-1 rounded bg-zinc-950 p-0.5 border border-zinc-800">
+                  <button
+                    onClick={() => setEngine("memory")}
+                    className={`rounded py-1 text-xs font-semibold transition-all ${
+                      engine === "memory"
+                        ? "bg-zinc-800 text-zinc-100"
+                        : "text-zinc-500 hover:text-zinc-300"
+                    }`}
+                  >
+                    Memory
+                  </button>
+                  <button
+                    onClick={() => setEngine("redis")}
+                    className={`rounded py-1 text-xs font-semibold transition-all ${
+                      engine === "redis"
+                        ? "bg-zinc-800 text-zinc-100"
+                        : "text-zinc-500 hover:text-zinc-300"
+                    }`}
+                  >
+                    Redis
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-semibold text-zinc-500 uppercase">Limit (Requests)</label>
+                <input
+                  type="number"
+                  min="1"
+                  value={limit}
+                  onChange={(e) => setLimit(Math.max(1, parseInt(e.target.value) || 1))}
+                  className="rounded border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs font-mono text-zinc-200 focus:border-zinc-700 focus:outline-none"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-semibold text-zinc-500 uppercase">Window Size (ms)</label>
+                <input
+                  type="number"
+                  min="100"
+                  step="500"
+                  value={windowMs}
+                  onChange={(e) => setWindowMs(Math.max(100, parseInt(e.target.value) || 100))}
+                  className="rounded border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs font-mono text-zinc-200 focus:border-zinc-700 focus:outline-none"
+                />
+              </div>
             </div>
           </section>
 
           <section className="flex flex-col gap-4">
             <h2 className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-              Traffic Generator
+              Traffic Simulation
             </h2>
-            <div className="h-48 rounded-lg border border-dashed border-zinc-800 flex items-center justify-center text-zinc-500 text-xs">
-              Generator Panel Skeleton
+            <div className="flex flex-col gap-3 rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-semibold text-zinc-500 uppercase">Request Cost</label>
+                <input
+                  type="number"
+                  min="1"
+                  value={cost}
+                  onChange={(e) => setCost(Math.max(1, parseInt(e.target.value) || 1))}
+                  className="rounded border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs font-mono text-zinc-200 focus:border-zinc-700 focus:outline-none"
+                />
+              </div>
+
+              <button className="mt-2 w-full rounded bg-emerald-600 hover:bg-emerald-500 text-zinc-50 py-2 text-xs font-semibold transition-all">
+                Send Request
+              </button>
+
+              <button className="w-full rounded border border-zinc-800 hover:border-zinc-700 text-zinc-400 hover:text-zinc-300 py-1.5 text-xs font-semibold transition-all">
+                Reset Engine State
+              </button>
             </div>
           </section>
         </aside>
