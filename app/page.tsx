@@ -145,6 +145,33 @@ export default function Dashboard() {
     return () => clearInterval(interval);
   }, [logs, windowMs]);
 
+  const [timeNow, setTimeNow] = useState(Date.now());
+
+  // High-performance ticker to update timestamp ages smoothly at 60 FPS
+  useEffect(() => {
+    let frameId: number;
+    const tick = () => {
+      setTimeNow(Date.now());
+      frameId = requestAnimationFrame(tick);
+    };
+    frameId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frameId);
+  }, []);
+
+  const activeTimestamps = logs
+    .filter((log) => log.allowed && timeNow - log.timestamp < windowMs)
+    .map((log) => {
+      const age = timeNow - log.timestamp;
+      const remaining = windowMs - age;
+      const percentage = Math.max(0, Math.min(100, (remaining / windowMs) * 100));
+      return {
+        id: log.id,
+        timestamp: log.timestamp,
+        remaining,
+        percentage,
+      };
+    });
+
   const handleSendRequest = async () => {
     setIsPending(true);
     const start = performance.now();
@@ -341,10 +368,32 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/30 p-5 flex flex-col gap-3">
+            <div className="rounded-xl border border-zinc-800 bg-zinc-900/30 p-5 flex flex-col gap-3 h-[300px]">
               <h3 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Sliding Window Inspector</h3>
-              <div className="flex-1 rounded-lg border border-dashed border-zinc-800 flex items-center justify-center text-zinc-500 text-xs">
-                Log Inspector Grid
+              <div className="flex-1 flex flex-col gap-2 overflow-y-auto pr-1">
+                {activeTimestamps.length === 0 ? (
+                  <div className="flex h-full items-center justify-center text-xs text-zinc-600 italic">
+                    Sliding window log is empty.
+                  </div>
+                ) : (
+                  activeTimestamps.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex flex-col gap-1.5 rounded bg-zinc-950 p-2.5 border border-zinc-900 text-[10px] font-mono"
+                    >
+                      <div className="flex justify-between text-zinc-400">
+                        <span>t+{item.timestamp % 100000}ms</span>
+                        <span className="text-emerald-400">-{Math.round(item.remaining)}ms</span>
+                      </div>
+                      <div className="h-1.5 w-full bg-zinc-900 rounded overflow-hidden">
+                        <div
+                          className="h-full bg-emerald-500 transition-all duration-75"
+                          style={{ width: `${item.percentage}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           </section>
