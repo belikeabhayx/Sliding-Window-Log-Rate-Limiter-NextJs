@@ -172,26 +172,6 @@ export default function Dashboard() {
       };
     });
 
-  const [isRunningGenerator, setIsRunningGenerator] = useState(false);
-  const [rpsTarget, setRpsTarget] = useState(5);
-
-  const handleSendRef = useRef(handleSendRequest);
-  useEffect(() => {
-    handleSendRef.current = handleSendRequest;
-  });
-
-  // Automated load generator interval loop
-  useEffect(() => {
-    if (!isRunningGenerator) return;
-
-    const intervalMs = 1000 / rpsTarget;
-    const timer = setInterval(() => {
-      handleSendRef.current();
-    }, intervalMs);
-
-    return () => clearInterval(timer);
-  }, [isRunningGenerator, rpsTarget]);
-
   const handleSendRequest = async () => {
     setIsPending(true);
     const start = performance.now();
@@ -237,6 +217,26 @@ export default function Dashboard() {
       setIsPending(false);
     }
   };
+
+  const [isRunningGenerator, setIsRunningGenerator] = useState(false);
+  const [rpsTarget, setRpsTarget] = useState(5);
+
+  const handleSendRef = useRef(handleSendRequest);
+  useEffect(() => {
+    handleSendRef.current = handleSendRequest;
+  });
+
+  // Automated load generator interval loop
+  useEffect(() => {
+    if (!isRunningGenerator) return;
+
+    const intervalMs = 1000 / rpsTarget;
+    const timer = setInterval(() => {
+      handleSendRef.current();
+    }, intervalMs);
+
+    return () => clearInterval(timer);
+  }, [isRunningGenerator, rpsTarget]);
 
   const handleResetState = () => {
     setLogs([]);
