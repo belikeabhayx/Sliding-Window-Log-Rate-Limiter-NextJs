@@ -10,9 +10,24 @@ const memoryStorage = new MemoryStorage();
 const systemClock = new SystemClock();
 const localRateLimiter = new SlidingWindowRateLimiter(memoryStorage, systemClock);
 
-// Redis fallback has failOpen enabled so local runs work without active Redis instances
-const redisStorage = new RedisStorage();
-const redisRateLimiter = new SlidingWindowRateLimiter(redisStorage, systemClock, { failOpen: true });
+// Lazily initialize Redis so no TCP connection is opened unless Redis mode is requested
+let redisStorageInstance: RedisStorage | null = null;
+let redisRateLimiterInstance: SlidingWindowRateLimiter | null = null;
+
+function getRedisInstances() {
+  if (!redisStorageInstance || !redisRateLimiterInstance) {
+    redisStorageInstance = new RedisStorage();
+    redisRateLimiterInstance = new SlidingWindowRateLimiter(
+      redisStorageInstance,
+      systemClock,
+      { failOpen: true }
+    );
+  }
+  return {
+    redisStorage: redisStorageInstance,
+    redisRateLimiter: redisRateLimiterInstance,
+  };
+}
 
 const MAX_LIMIT = 10000;
 const MAX_COST = 1000;
@@ -63,7 +78,8 @@ export async function POST(request: Request) {
     }
 
     // 2. Resolve target limiter engine
-    const limiter = engine === "redis" ? redisRateLimiter : localRateLimiter;
+    const limiter =
+      engine === "redis" ? getRedisInstances().redisRateLimiter : localRateLimiter;
     const now = Date.now();
 
     // 3. Perform Rate Limit Evaluation
@@ -141,7 +157,8 @@ export async function DELETE(request: Request) {
     }
 
     const key = rateLimitKeyOf(`rate-limit:${identifier}`);
-    const storage = engine === "redis" ? redisStorage : memoryStorage;
+    const storage =
+      engine === "redis" ? getRedisInstances().redisStorage : memoryStorage;
     const resetResult = await storage.reset(key);
 
     if (!resetResult.ok) {
