@@ -109,12 +109,7 @@ export function SlidingWindowCanvas({
   }
 
   // Slot grid columns
-  const gridColsClass =
-    scenario.limit <= 3
-      ? "grid-cols-3"
-      : scenario.limit <= 5
-      ? "grid-cols-5"
-      : "grid-cols-5";
+  const gridColsClass = scenario.limit <= 3 ? "grid-cols-3" : "grid-cols-5";
 
   const slotHeightClass = scenario.limit >= 20 ? "h-6 text-[9px]" : "h-8 text-[10px]";
 

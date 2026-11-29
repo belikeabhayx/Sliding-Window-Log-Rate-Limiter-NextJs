@@ -165,7 +165,7 @@ export function ActivitySidebar({
                         {req.status} {req.allowed ? "Allowed" : "Blocked"}
                       </span>
                       {req.cost > 1 && (
-                        <span className="rounded bg-slate-200/80 px-1.5 py-0.2 text-[10px] font-mono text-slate-600">
+                        <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-mono text-slate-600">
                           ×{req.cost}
                         </span>
                       )}
