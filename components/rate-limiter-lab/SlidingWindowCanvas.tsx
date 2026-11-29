@@ -119,9 +119,9 @@ export function SlidingWindowCanvas({
   );
 
   return (
-    <section className="flex-1 min-h-0 overflow-hidden bg-white rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col">
+    <section className="lg:flex-1 lg:min-h-0 overflow-hidden bg-white rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col">
       {/* Header Row */}
-      <div className="px-6 pt-4 pb-2 flex items-center justify-between gap-4 shrink-0">
+      <div className="px-4 sm:px-6 pt-4 pb-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <h2 className="text-sm font-semibold text-slate-900">
             Live Simulation
@@ -143,11 +143,11 @@ export function SlidingWindowCanvas({
       </div>
 
       {/* Main Visual Diagram */}
-      <div className="px-3 lg:px-5 py-4 flex-1 min-h-0 flex flex-row items-center justify-center gap-1.5 lg:gap-2 overflow-hidden">
+      <div className="px-3.5 sm:px-5 py-5 lg:py-4 flex-1 lg:min-h-0 flex flex-col lg:flex-row items-center justify-center gap-3 lg:gap-2 overflow-hidden">
         {/* 1. User Source Node */}
-        <div className="flex flex-col items-center shrink-0">
+        <div className="flex flex-row lg:flex-col items-center gap-3 lg:gap-0 shrink-0">
           <div
-            className={`w-14 h-14 xl:w-16 xl:h-16 rounded-2xl border-2 flex items-center justify-center text-xl font-bold shadow-2xs transition-transform duration-150 ${
+            className={`w-12 h-12 lg:w-14 lg:h-14 xl:w-16 xl:h-16 rounded-2xl border-2 flex items-center justify-center text-lg lg:text-xl font-bold shadow-2xs transition-transform duration-150 ${
               user.nodeBgClass
             } ${user.nodeBorderClass} ${user.nodeTextClass} ${
               incomingPackets.length > 0 ? "scale-105" : "scale-100"
@@ -155,16 +155,18 @@ export function SlidingWindowCanvas({
           >
             {user.initial}
           </div>
-          <div className="mt-2.5 text-sm font-semibold text-slate-900">
-            {user.name}
+          <div className="lg:mt-2.5 lg:text-center">
+            <div className="text-sm font-semibold text-slate-900">
+              {user.name}
+            </div>
+            <div className="text-[11px] text-slate-400">Sends requests</div>
           </div>
-          <div className="text-[11px] text-slate-400">Sends requests</div>
         </div>
 
         {/* 2. Left Dashed Connector */}
-        <div className="relative w-10 lg:w-16 xl:w-24 h-12 flex items-center justify-center shrink-0">
+        <div className="relative h-6 lg:w-16 xl:w-24 lg:h-12 flex items-center justify-center shrink-0">
           <svg
-            className="w-full h-8 block"
+            className="w-full h-8 hidden lg:block"
             viewBox="0 0 100 32"
             preserveAspectRatio="none"
             aria-hidden="true"
@@ -196,10 +198,11 @@ export function SlidingWindowCanvas({
               );
             })}
           </svg>
+          <div className="lg:hidden h-6 border-l-2 border-dashed border-slate-300" />
         </div>
 
         {/* 3. Center Hero: Sliding Window Log Vessel */}
-        <div className="flex flex-col items-center shrink-0">
+        <div className="w-full max-w-[340px] lg:w-auto flex flex-col items-center shrink-0">
           {/* Top Floating Pill */}
           <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-slate-50 border border-slate-200/90 px-3 py-1 text-xs text-slate-600 shadow-2xs">
             <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
@@ -214,7 +217,7 @@ export function SlidingWindowCanvas({
 
           {/* Vessel Box */}
           <div
-            className={`w-[225px] lg:w-[270px] xl:w-[305px] rounded-2xl border-2 bg-gradient-to-b from-slate-50/70 to-white p-3 lg:p-3.5 shadow-inner transition-colors ${
+            className={`w-full lg:w-[270px] xl:w-[305px] rounded-2xl border-2 bg-gradient-to-b from-slate-50/70 to-white p-3 lg:p-3.5 shadow-inner transition-colors ${
               hasRecentBlocked
                 ? "border-rose-300"
                 : hasRecentAllowed
@@ -318,7 +321,7 @@ export function SlidingWindowCanvas({
         </div>
 
         {/* 4. Right Branching SVG Curves */}
-        <div className="flex w-[64px] lg:w-[90px] xl:w-[110px] h-[220px] items-center justify-center shrink-0">
+        <div className="hidden lg:flex w-[80px] xl:w-[110px] h-[220px] items-center justify-center shrink-0">
           <svg
             className="w-full h-full overflow-visible"
             viewBox="0 0 110 220"
@@ -374,8 +377,10 @@ export function SlidingWindowCanvas({
           </svg>
         </div>
 
+        <div className="lg:hidden h-4 border-l-2 border-dashed border-slate-300" />
+
         {/* 5. Outcome Cards (Allowed & Blocked) */}
-        <div className="w-[138px] lg:w-[162px] xl:w-[180px] flex flex-col gap-4 shrink-0">
+        <div className="w-full max-w-[340px] grid grid-cols-2 gap-3 lg:flex lg:flex-col lg:w-[162px] xl:w-[180px] lg:gap-4 shrink-0">
           {/* Allowed Card */}
           <div
             className={`flex-1 rounded-2xl border bg-white p-4 shadow-2xs transition-all ${
@@ -455,8 +460,8 @@ export function SlidingWindowCanvas({
       </div>
 
       {/* Footer Action Bar */}
-      <div className="px-5 py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="px-3.5 sm:px-5 py-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={onSendOne}
@@ -498,7 +503,7 @@ export function SlidingWindowCanvas({
           </button>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between sm:justify-end gap-3">
           <div className="flex items-center gap-1.5">
             <span className="text-[11px] font-medium text-slate-400">
               Cost

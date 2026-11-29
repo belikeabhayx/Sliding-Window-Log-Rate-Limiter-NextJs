@@ -128,7 +128,7 @@ const LAB_MODULES = [
 
 export function AboutContent() {
   return (
-    <div className="max-w-5xl mx-auto px-5 py-8 space-y-6 pb-12">
+    <div className="max-w-5xl mx-auto px-3.5 sm:px-5 py-5 sm:py-8 space-y-5 sm:space-y-6 pb-12">
       {/* 1. Creator Hero Card */}
       <section className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-8 shadow-2xs">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5">

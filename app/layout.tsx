@@ -76,9 +76,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full overflow-hidden antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full overflow-x-hidden antialiased`}
     >
-      <body className="h-full w-full overflow-hidden flex flex-col bg-slate-50 text-slate-900 font-sans antialiased">
+      <body className="min-h-full lg:h-full w-full overflow-x-hidden lg:overflow-hidden flex flex-col bg-slate-50 text-slate-900 font-sans antialiased">
         {children}
       </body>
     </html>

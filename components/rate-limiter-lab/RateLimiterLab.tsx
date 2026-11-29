@@ -491,7 +491,7 @@ export function RateLimiterLab() {
   };
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col bg-slate-50 text-slate-900">
+    <div className="min-h-dvh lg:h-screen w-full overflow-x-hidden lg:overflow-hidden flex flex-col bg-slate-50 text-slate-900">
       <HeaderBar
         activeTab="simulator"
         engine={engine}
@@ -507,8 +507,8 @@ export function RateLimiterLab() {
         onSelectUser={handleSelectUser}
       />
 
-      <div className="flex-1 min-h-0 min-w-0 flex flex-row overflow-hidden">
-        <main className="flex-1 min-h-0 min-w-0 p-4 flex flex-col gap-3.5 overflow-hidden">
+      <div className="flex-1 min-w-0 lg:min-h-0 flex flex-col lg:flex-row lg:overflow-hidden">
+        <main className="flex-1 min-w-0 lg:min-h-0 p-3.5 sm:p-4 flex flex-col gap-3.5 lg:overflow-hidden">
           <SlidingWindowCanvas
             scenario={activeScenario}
             user={activeUser}

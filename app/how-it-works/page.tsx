@@ -46,7 +46,7 @@ const jsonLd = {
 
 export default function HowItWorksPage() {
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col bg-slate-50 text-slate-900">
+    <div className="h-dvh w-full overflow-hidden flex flex-col bg-slate-50 text-slate-900">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

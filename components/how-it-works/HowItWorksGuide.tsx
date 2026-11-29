@@ -137,7 +137,28 @@ curl -X DELETE http://localhost:3000/api/check \\
 
 export function HowItWorksGuide() {
   return (
-    <div className="max-w-6xl mx-auto px-5 py-8 flex gap-8 items-start">
+    <div className="w-full max-w-6xl mx-auto px-3.5 sm:px-5 py-5 sm:py-8 flex flex-col lg:flex-row gap-5 lg:gap-8 lg:items-start">
+      {/* Mobile/Tablet Quick Jump Bar */}
+      <nav
+        className="lg:hidden w-full bg-white rounded-2xl border border-slate-200/90 p-3 shadow-2xs"
+        aria-label="Guide sections"
+      >
+        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-2 px-1">
+          On This Page
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {TOC_ITEMS.map((item) => (
+            <a
+              key={item.id}
+              href={`#${item.id}`}
+              className="text-[11px] font-medium text-slate-600 hover:text-indigo-700 bg-slate-100/80 hover:bg-indigo-50 rounded-lg px-2.5 py-1 transition-colors"
+            >
+              {item.label}
+            </a>
+          ))}
+        </div>
+      </nav>
+
       {/* Left Sticky Table of Contents */}
       <aside className="hidden lg:block w-56 shrink-0 sticky top-6 self-start">
         <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
@@ -169,9 +190,9 @@ export function HowItWorksGuide() {
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0 space-y-8 pb-12">
+      <div className="w-full min-w-0 lg:flex-1 space-y-5 sm:space-y-8 pb-12">
         {/* Hero */}
-        <section className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-8 shadow-2xs">
+        <section className="w-full min-w-0 overflow-hidden bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-8 shadow-2xs">
           <span className="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">
             Complete Beginner-to-Builder Guide
           </span>
@@ -224,7 +245,7 @@ export function HowItWorksGuide() {
         {/* 1. What Is Rate Limiting? */}
         <section
           id="what-is-it"
-          className="scroll-mt-6 bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-7 shadow-2xs"
+          className="scroll-mt-6 w-full min-w-0 overflow-hidden bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 lg:p-7 shadow-2xs"
         >
           <h2 className="text-lg font-bold text-slate-900">
             1. What Is Rate Limiting?
@@ -279,7 +300,7 @@ export function HowItWorksGuide() {
         {/* 2. Fixed Window vs Sliding Window Log */}
         <section
           id="why-sliding-log"
-          className="scroll-mt-6 bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-7 shadow-2xs"
+          className="scroll-mt-6 w-full min-w-0 overflow-hidden bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 lg:p-7 shadow-2xs"
         >
           <h2 className="text-lg font-bold text-slate-900">
             2. Why Sliding Window Log Beats Fixed Window
@@ -307,14 +328,16 @@ export function HowItWorksGuide() {
               <div className="text-xs font-semibold text-rose-700 uppercase tracking-wider">
                 Fixed Window (2× Boundary Spike)
               </div>
-              <div className="mt-3 flex items-center gap-2 text-xs font-mono">
+              <div className="mt-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 text-xs font-mono">
                 <div className="flex-1 rounded-lg bg-white border border-rose-200 p-2.5 text-center">
                   <div className="text-[10px] text-slate-400">00:00 – 00:10</div>
                   <div className="mt-1 font-semibold text-slate-800">
                     3 reqs at 00:09
                   </div>
                 </div>
-                <span className="text-rose-500 font-bold">|</span>
+                <span className="text-rose-500 font-bold text-center hidden sm:inline">
+                  |
+                </span>
                 <div className="flex-1 rounded-lg bg-white border border-rose-200 p-2.5 text-center">
                   <div className="text-[10px] text-slate-400">00:10 – 00:20</div>
                   <div className="mt-1 font-semibold text-slate-800">
@@ -351,7 +374,7 @@ export function HowItWorksGuide() {
         {/* 3. The 4-Step Algorithm */}
         <section
           id="algorithm"
-          className="scroll-mt-6 bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-7 shadow-2xs"
+          className="scroll-mt-6 w-full min-w-0 overflow-hidden bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 lg:p-7 shadow-2xs"
         >
           <h2 className="text-lg font-bold text-slate-900">
             3. The Sliding Window Log Algorithm in 4 Steps
@@ -404,7 +427,7 @@ export function HowItWorksGuide() {
         </section>
 
         {/* 4. Interactive Trace */}
-        <section id="walkthrough" className="scroll-mt-6">
+        <section id="walkthrough" className="scroll-mt-6 w-full min-w-0">
           <h2 className="text-lg font-bold text-slate-900 mb-3">
             4. Interactive Step-by-Step Trace
           </h2>
@@ -414,7 +437,7 @@ export function HowItWorksGuide() {
         {/* 5. Architecture */}
         <section
           id="architecture"
-          className="scroll-mt-6 bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-7 shadow-2xs"
+          className="scroll-mt-6 w-full min-w-0 overflow-hidden bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 lg:p-7 shadow-2xs"
         >
           <h2 className="text-lg font-bold text-slate-900">
             5. Project Architecture: Functional Core, Imperative Shell
@@ -477,7 +500,7 @@ export function HowItWorksGuide() {
         {/* 6. Build It Yourself */}
         <section
           id="build-it"
-          className="scroll-mt-6 bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-7 shadow-2xs space-y-6"
+          className="scroll-mt-6 w-full min-w-0 overflow-hidden bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 lg:p-7 shadow-2xs space-y-6"
         >
           <div>
             <h2 className="text-lg font-bold text-slate-900">
@@ -640,7 +663,7 @@ export function HowItWorksGuide() {
         {/* 7. Testing & Trade-offs */}
         <section
           id="tradeoffs"
-          className="scroll-mt-6 bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-7 shadow-2xs"
+          className="scroll-mt-6 w-full min-w-0 overflow-hidden bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 lg:p-7 shadow-2xs"
         >
           <h2 className="text-lg font-bold text-slate-900">
             7. Testing &amp; Algorithm Trade-offs
@@ -661,8 +684,8 @@ export function HowItWorksGuide() {
             flakiness.
           </p>
 
-          <div className="mt-5 overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+          <div className="mt-5 w-full max-w-full overflow-x-auto">
+            <table className="w-full min-w-[540px] text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-slate-200 text-slate-500">
                   <th className="py-2.5 pr-4 font-semibold">Algorithm</th>

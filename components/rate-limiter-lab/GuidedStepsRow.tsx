@@ -35,7 +35,7 @@ export function GuidedStepsRow({
   ];
 
   return (
-    <div className="grid grid-cols-3 gap-3.5 shrink-0">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3.5 shrink-0">
       {steps.map((step) => (
         <button
           key={step.num}

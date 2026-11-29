@@ -22,8 +22,8 @@ export function CodeBlock({ title, language, code }: CodeBlockProps) {
   };
 
   return (
-    <div className="rounded-xl border border-slate-200/90 overflow-hidden shadow-2xs bg-slate-900">
-      <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-slate-800/90 border-b border-slate-700/80">
+    <div className="w-full max-w-full min-w-0 rounded-xl border border-slate-200/90 overflow-hidden shadow-2xs bg-slate-900">
+      <div className="flex items-center justify-between gap-3 px-3 sm:px-4 py-2 bg-slate-800/90 border-b border-slate-700/80">
         <div className="flex items-center gap-2 min-w-0">
           <span className="font-mono text-[11px] text-slate-200 truncate">
             {title}
@@ -42,7 +42,7 @@ export function CodeBlock({ title, language, code }: CodeBlockProps) {
         </button>
       </div>
 
-      <pre className="p-4 text-xs font-mono text-slate-100 leading-relaxed overflow-x-auto">
+      <pre className="w-full max-w-full p-3 sm:p-4 text-[11px] sm:text-xs font-mono text-slate-100 leading-relaxed overflow-x-auto">
         <code>{code}</code>
       </pre>
     </div>

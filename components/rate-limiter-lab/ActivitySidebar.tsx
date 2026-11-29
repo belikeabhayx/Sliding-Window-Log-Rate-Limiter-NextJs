@@ -41,9 +41,9 @@ export function ActivitySidebar({
       : "bg-slate-50 border-slate-200/70 text-slate-600";
 
   return (
-    <aside className="w-[280px] lg:w-[320px] xl:w-[360px] h-full min-h-0 bg-white border-l border-slate-200 flex flex-col shrink-0 overflow-hidden">
+    <aside className="w-full lg:w-[320px] xl:w-[360px] lg:h-full lg:min-h-0 bg-white border-t lg:border-t-0 lg:border-l border-slate-200 flex flex-col shrink-0 lg:overflow-hidden">
       {/* Top: What Happened */}
-      <div className="p-5 border-b border-slate-100">
+      <div className="p-4 sm:p-5 border-b border-slate-100">
         <div className="flex items-center justify-between">
           <h2 className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
             WHAT HAPPENED?
@@ -88,7 +88,7 @@ export function ActivitySidebar({
       </div>
 
       {/* Bottom: Recent Requests */}
-      <div className="flex-1 min-h-0 flex flex-col p-5 overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col p-4 sm:p-5 overflow-hidden">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-semibold text-slate-700">
             Recent Requests{" "}
@@ -111,7 +111,7 @@ export function ActivitySidebar({
             </p>
           </div>
         ) : (
-          <div className="flex-1 min-h-0 overflow-hidden mt-3 space-y-2">
+          <div className="flex-1 min-h-0 max-h-[340px] lg:max-h-none overflow-y-auto lg:overflow-hidden mt-3 space-y-2">
             {recentRequests.map((req) => (
               <div
                 key={req.id}

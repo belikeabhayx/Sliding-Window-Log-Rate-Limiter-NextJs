@@ -100,16 +100,16 @@ export function InteractiveWalkthrough() {
   const current = TRACE_STEPS[stepIdx];
   const windowSec = 5.0;
 
-  // Timeline renders from t = 0.0s to t = 7.0s for visual clarity
+  // Timeline renders from t = 0.0s to t = 7.0s, clamped inside [8%, 92%] on narrow screens
   const maxAxisSec = 7.0;
   const toPct = (sec: number) =>
-    Math.max(0, Math.min(100, (sec / maxAxisSec) * 100));
+    Math.max(8, Math.min(92, (sec / maxAxisSec) * 84 + 8));
 
   const windowLeftPct = toPct(Math.max(0, current.boundarySec));
   const windowRightPct = toPct(current.nowSec);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs">
+    <div className="w-full min-w-0 bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 shadow-2xs">
       {/* Header & Step Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
         <div>
@@ -121,7 +121,7 @@ export function InteractiveWalkthrough() {
           </h3>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {TRACE_STEPS.map((s, i) => (
             <button
               key={s.step}
@@ -142,7 +142,7 @@ export function InteractiveWalkthrough() {
 
       {/* Visual Rolling Window Track */}
       <div className="mt-5">
-        <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 mb-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-[11px] font-mono text-slate-400 mb-1.5">
           <span>t = 0.0s</span>
           <span>
             Active Window: [{Math.max(0, current.boundarySec).toFixed(1)}s,{" "}
@@ -168,7 +168,7 @@ export function InteractiveWalkthrough() {
               style={{ left: `${toPct(t)}%` }}
               className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center"
             >
-              <span className="px-2 py-0.5 rounded-md bg-rose-100 border border-rose-300 text-rose-700 font-mono text-[10px] font-semibold line-through">
+              <span className="px-1.5 sm:px-2 py-0.5 whitespace-nowrap rounded-md bg-rose-100 border border-rose-300 text-rose-700 font-mono text-[10px] font-semibold line-through">
                 {t.toFixed(1)}s
               </span>
               <span className="text-[9px] text-rose-600 font-medium mt-0.5">
@@ -187,7 +187,7 @@ export function InteractiveWalkthrough() {
                 className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center transition-all duration-300"
               >
                 <span
-                  className={`px-2 py-0.5 rounded-md font-mono text-[10px] font-semibold shadow-2xs border ${
+                  className={`px-1.5 sm:px-2 py-0.5 whitespace-nowrap rounded-md font-mono text-[10px] font-semibold shadow-2xs border ${
                     isNewest
                       ? "bg-emerald-500 border-emerald-600 text-white"
                       : "bg-amber-400/95 border-amber-500/50 text-amber-950"
@@ -205,7 +205,7 @@ export function InteractiveWalkthrough() {
               style={{ left: `${toPct(current.nowSec)}%` }}
               className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center"
             >
-              <span className="px-2 py-0.5 rounded-md bg-rose-600 text-white font-mono text-[10px] font-semibold shadow-2xs">
+              <span className="px-1.5 sm:px-2 py-0.5 whitespace-nowrap rounded-md bg-rose-600 text-white font-mono text-[10px] font-semibold shadow-2xs">
                 {current.nowSec.toFixed(1)}s ✕
               </span>
             </div>
@@ -215,25 +215,25 @@ export function InteractiveWalkthrough() {
 
       {/* Live Variables Inspector */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4">
-        <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
+        <div className="min-w-0 rounded-xl bg-slate-50 border border-slate-200/70 p-3">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
             now / boundary
           </div>
-          <div className="mt-1 font-mono text-xs font-semibold text-slate-800">
+          <div className="mt-1 font-mono text-xs font-semibold text-slate-800 break-words">
             {current.nowSec.toFixed(1)}s / {(current.nowSec - windowSec).toFixed(1)}s
           </div>
         </div>
 
-        <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
+        <div className="min-w-0 rounded-xl bg-slate-50 border border-slate-200/70 p-3">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
             Log After
           </div>
-          <div className="mt-1 font-mono text-xs font-semibold text-slate-800">
+          <div className="mt-1 font-mono text-xs font-semibold text-slate-800 break-words">
             [{current.activeAfter.map((t) => `${t.toFixed(1)}s`).join(", ")}]
           </div>
         </div>
 
-        <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
+        <div className="min-w-0 rounded-xl bg-slate-50 border border-slate-200/70 p-3">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
             Decision
           </div>
@@ -246,7 +246,7 @@ export function InteractiveWalkthrough() {
           </div>
         </div>
 
-        <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
+        <div className="min-w-0 rounded-xl bg-slate-50 border border-slate-200/70 p-3">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
             {current.allowed ? "Remaining" : "Retry-After"}
           </div>
