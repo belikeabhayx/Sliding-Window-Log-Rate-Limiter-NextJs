@@ -30,6 +30,7 @@ export function ScenarioUserBar({
             <button
               key={scenario.id}
               type="button"
+              aria-pressed={isActive}
               onClick={() => onSelectScenario(scenario.id)}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
                 isActive
@@ -63,6 +64,7 @@ export function ScenarioUserBar({
               <button
                 key={user.id}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => onSelectUser(user.id)}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs transition-all cursor-pointer ${
                   isActive

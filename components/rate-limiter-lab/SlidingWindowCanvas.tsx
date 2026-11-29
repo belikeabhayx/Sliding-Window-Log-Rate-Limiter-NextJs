@@ -483,6 +483,7 @@ export function SlidingWindowCanvas({
 
           <button
             type="button"
+            aria-pressed={isAutoSending}
             onClick={onToggleAutoSend}
             className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium border transition-colors cursor-pointer ${
               isAutoSending
@@ -511,6 +512,7 @@ export function SlidingWindowCanvas({
                 <button
                   key={val}
                   type="button"
+                  aria-pressed={cost === val}
                   onClick={() => onCostChange(val)}
                   className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition-all cursor-pointer tabular-nums ${
                     cost === val

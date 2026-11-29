@@ -59,6 +59,7 @@ export function HeaderBar({
               <button
                 key={item.id}
                 type="button"
+                aria-current={isActive ? "page" : undefined}
                 onClick={() => onTabChange(item.id)}
                 className={`px-3 py-1.5 rounded-lg text-sm transition-colors cursor-pointer whitespace-nowrap ${
                   isActive
@@ -81,6 +82,7 @@ export function HeaderBar({
         >
           <button
             type="button"
+            aria-pressed={engine === "memory"}
             onClick={() => onEngineChange("memory")}
             className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
               engine === "memory"
@@ -92,6 +94,7 @@ export function HeaderBar({
           </button>
           <button
             type="button"
+            aria-pressed={engine === "redis"}
             onClick={() => onEngineChange("redis")}
             className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
               engine === "redis"
