@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { POST, DELETE } from "../../../app/api/check/route";
+import { GET, POST, DELETE } from "../../../app/api/check/route";
 
 describe("Next.js API Route Handler", () => {
   it("should return 200 and set rate limit headers when allowed", async () => {
@@ -125,5 +125,49 @@ describe("Next.js API Route Handler", () => {
       })
     );
     expect(badCostRes.status).toBe(400);
+  });
+
+  it("should return active entries on GET and clear them after DELETE", async () => {
+    const identifier = "test-hydrate-ip";
+    const postRes = await POST(
+      new Request("http://localhost/api/check", {
+        method: "POST",
+        body: JSON.stringify({
+          identifier,
+          limit: 5,
+          windowMs: 10000,
+          cost: 2,
+        }),
+      })
+    );
+    expect(postRes.status).toBe(200);
+
+    const getRes = await GET(
+      new Request(
+        `http://localhost/api/check?identifier=${identifier}&windowMs=10000&engine=memory`
+      )
+    );
+    expect(getRes.status).toBe(200);
+    const getData = await getRes.json();
+    expect(getData.count).toBe(2);
+    expect(getData.entries).toHaveLength(2);
+
+    await DELETE(
+      new Request("http://localhost/api/check", {
+        method: "DELETE",
+        body: JSON.stringify({ identifier, engine: "memory" }),
+      })
+    );
+
+    const getAfterDel = await GET(
+      new Request(
+        `http://localhost/api/check?identifier=${identifier}&windowMs=10000&engine=memory`
+      )
+    );
+    const afterData = await getAfterDel.json();
+    expect(afterData.count).toBe(0);
+
+    const badGet = await GET(new Request("http://localhost/api/check"));
+    expect(badGet.status).toBe(400);
   });
 });

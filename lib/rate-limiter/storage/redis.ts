@@ -152,6 +152,27 @@ export class RedisStorage implements Storage {
     });
   }
 
+  async getActiveTimestamps(
+    key: RateLimitKey,
+    now: TimestampMs,
+    windowMs: DurationMs
+  ): Promise<Result<readonly TimestampMs[], RateLimitDomainError>> {
+    return this.safeCall(async () => {
+      const boundary = now - windowMs;
+      const raw = await this.redis.zrangebyscore(
+        key,
+        `(${boundary}`,
+        "+inf",
+        "WITHSCORES"
+      );
+      const timestamps: TimestampMs[] = [];
+      for (let i = 1; i < raw.length; i += 2) {
+        timestamps.push(timestampMsOf(Number(raw[i])));
+      }
+      return timestamps;
+    });
+  }
+
   async close(): Promise<void> {
     if (!this.isExternalClient) {
       await this.redis.quit();

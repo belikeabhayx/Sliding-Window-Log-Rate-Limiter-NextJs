@@ -3,7 +3,11 @@ import { SlidingWindowRateLimiter } from "../../../lib/rate-limiter/core/limiter
 import { MemoryStorage } from "../../../lib/rate-limiter/storage/memory";
 import { RedisStorage } from "../../../lib/rate-limiter/storage/redis";
 import { SystemClock } from "../../../lib/rate-limiter/core/clock";
-import { rateLimitKeyOf } from "../../../lib/rate-limiter/utils/brand";
+import {
+  durationMsOf,
+  rateLimitKeyOf,
+  timestampMsOf,
+} from "../../../lib/rate-limiter/utils/brand";
 
 // Initialize singleton rate limiters for both persistence modes
 const memoryStorage = new MemoryStorage();
@@ -166,6 +170,75 @@ export async function DELETE(request: Request) {
     }
 
     return NextResponse.json({ reset: true, identifier, engine }, { status: 200 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Internal Server Error";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+export async function GET(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const identifier = searchParams.get("identifier");
+    const windowMsRaw = searchParams.get("windowMs");
+    const engine = searchParams.get("engine") ?? "memory";
+
+    if (!identifier) {
+      return NextResponse.json(
+        { error: "Missing or invalid identifier" },
+        { status: 400 }
+      );
+    }
+
+    const windowMs = Number(windowMsRaw);
+    if (!windowMsRaw || !Number.isFinite(windowMs) || windowMs <= 0) {
+      return NextResponse.json(
+        { error: "windowMs must be a positive finite number" },
+        { status: 400 }
+      );
+    }
+
+    if (engine !== "memory" && engine !== "redis") {
+      return NextResponse.json(
+        { error: "engine must be 'memory' or 'redis'" },
+        { status: 400 }
+      );
+    }
+
+    const now = Date.now();
+    const boundary = now - windowMs;
+    const key = rateLimitKeyOf(`rate-limit:${identifier}`);
+
+    let remainingMsList: number[] = [];
+
+    if (engine === "redis") {
+      const res = await getRedisInstances().redisStorage.getActiveTimestamps(
+        key,
+        timestampMsOf(now),
+        durationMsOf(windowMs)
+      );
+      if (res.ok) {
+        remainingMsList = res.value
+          .filter((t) => t > boundary)
+          .map((t) => Math.max(0, t + windowMs - now));
+      }
+    } else {
+      const log = memoryStorage.getLog(key);
+      if (log) {
+        remainingMsList = log.timestamps
+          .filter((t) => t > boundary)
+          .map((t) => Math.max(0, t + windowMs - now));
+      }
+    }
+
+    return NextResponse.json(
+      {
+        entries: remainingMsList,
+        count: remainingMsList.length,
+        timestamp: now,
+      },
+      { status: 200 }
+    );
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Internal Server Error";
     return NextResponse.json({ error: message }, { status: 500 });

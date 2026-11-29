@@ -53,6 +53,7 @@ export function RateLimiterLab() {
   const runVersionByKeyRef = useRef<Record<string, number>>({});
   const burstTimersRef = useRef<number[]>([]);
   const clearingKeysRef = useRef<Set<string>>(new Set());
+  const hydratedKeysRef = useRef<Set<string>>(new Set());
 
   const activeScenario =
     SCENARIOS.find((s) => s.id === scenarioId) ?? SCENARIOS[0];
@@ -103,6 +104,68 @@ export function RateLimiterLab() {
   useEffect(() => {
     return () => clearScheduledBursts();
   }, [clearScheduledBursts]);
+
+  // Hydrate active server timestamps on initial mount or when switching scenario/user/engine
+  useEffect(() => {
+    if (hydratedKeysRef.current.has(currentKey)) return;
+    hydratedKeysRef.current.add(currentKey);
+
+    const keyAtStart = currentKey;
+    const versionAtStart = runVersionByKeyRef.current[keyAtStart] ?? 0;
+    const windowMs = activeScenario.windowMs;
+    const params = new URLSearchParams({
+      identifier: currentIdentifier,
+      windowMs: String(windowMs),
+      engine,
+    });
+
+    let cancelled = false;
+    fetch(`/api/check?${params.toString()}`)
+      .then(async (res) => {
+        if (!res.ok) return null;
+        return (await res.json()) as { entries?: unknown };
+      })
+      .then((data) => {
+        if (cancelled || !data || !Array.isArray(data.entries)) return;
+        if ((runVersionByKeyRef.current[keyAtStart] ?? 0) !== versionAtStart) {
+          return;
+        }
+        const validRemaining = data.entries.filter(
+          (val): val is number =>
+            typeof val === "number" && Number.isFinite(val) && val > 0
+        );
+        if (validRemaining.length === 0) return;
+
+        const nowMs = Date.now();
+        setNow(nowMs);
+        const hydratedEntries: LogTimestampEntry[] = validRemaining.map(
+          (remMs, idx) => ({
+            id: `hydrated-${nowMs}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+            recordedAt: nowMs - Math.max(0, windowMs - remMs),
+            expiresAt: nowMs + remMs,
+          })
+        );
+
+        setStateByKey((prev) => {
+          const prevState = prev[keyAtStart] ?? createInitialUserState(activeScenario);
+          if (prevState.entries.length > 0) return prev;
+          return {
+            ...prev,
+            [keyAtStart]: {
+              ...prevState,
+              entries: hydratedEntries,
+            },
+          };
+        });
+      })
+      .catch(() => {
+        // Ignore silent hydration failures
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentKey, currentIdentifier, activeScenario, engine]);
 
   const sendSingleRequest = useCallback(
     async (
