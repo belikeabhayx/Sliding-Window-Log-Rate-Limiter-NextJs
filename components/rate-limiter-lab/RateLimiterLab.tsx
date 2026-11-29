@@ -129,10 +129,34 @@ export function RateLimiterLab() {
         });
 
         const latencyMs = Math.max(1, Math.round(performance.now() - start));
-        const data = await res.json();
+        const data: Record<string, unknown> = await res
+          .json()
+          .catch(() => ({}));
 
         // Ignore stale in-flight responses if Clear Log was clicked
         if ((runVersionByKeyRef.current[key] ?? 0) !== versionAtStart) {
+          return;
+        }
+
+        if (res.status !== 200 && res.status !== 429) {
+          const errMsg =
+            typeof data.error === "string"
+              ? data.error
+              : "Unexpected server error while checking rate limit.";
+          setStateByKey((prev) => {
+            const prevState = prev[key] ?? createInitialUserState(targetScenario);
+            return {
+              ...prev,
+              [key]: {
+                ...prevState,
+                explanation: {
+                  title: `HTTP ${res.status} Error`,
+                  text: errMsg,
+                  tone: "blocked",
+                },
+              },
+            };
+          });
           return;
         }
 
@@ -233,7 +257,24 @@ export function RateLimiterLab() {
           };
         });
       } catch (err) {
-        console.error("Rate limit request failed:", err);
+        const errMsg =
+          err instanceof Error
+            ? err.message
+            : "Network error while contacting /api/check.";
+        setStateByKey((prev) => {
+          const prevState = prev[key] ?? createInitialUserState(targetScenario);
+          return {
+            ...prev,
+            [key]: {
+              ...prevState,
+              explanation: {
+                title: "Network Error",
+                text: errMsg,
+                tone: "blocked",
+              },
+            },
+          };
+        });
       }
     },
     []
