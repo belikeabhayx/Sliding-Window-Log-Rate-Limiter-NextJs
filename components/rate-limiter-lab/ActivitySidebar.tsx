@@ -41,7 +41,7 @@ export function ActivitySidebar({
       : "bg-slate-50 border-slate-200/70 text-slate-600";
 
   return (
-    <aside className="w-[330px] xl:w-[360px] h-full min-h-0 bg-white border-l border-slate-200 flex flex-col shrink-0 overflow-hidden">
+    <aside className="w-[280px] lg:w-[320px] xl:w-[360px] h-full min-h-0 bg-white border-l border-slate-200 flex flex-col shrink-0 overflow-hidden">
       {/* Top: What Happened */}
       <div className="p-5 border-b border-slate-100">
         <div className="flex items-center justify-between">
