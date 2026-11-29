@@ -241,9 +241,13 @@ export function RateLimiterLab() {
             };
           } else {
             const retrySec = (retryAfterMs / 1000).toFixed(1);
+            const capacityText =
+              prunedEntries.length < targetScenario.limit
+                ? `Not enough capacity for cost ${targetCost} (${prunedEntries.length}/${targetScenario.limit} used). Request rejected — next slot opens in ${retrySec}s.`
+                : `Window is full (${prunedEntries.length}/${targetScenario.limit}). Request rejected without adding to the log — next slot opens in ${retrySec}s.`;
             explanation = {
               title: `429 Blocked · ${targetUser.name}`,
-              text: `Window is full (${prunedEntries.length}/${targetScenario.limit}). Request rejected without adding to the log — next slot opens in ${retrySec}s.`,
+              text: capacityText,
               tone: "blocked",
             };
           }
