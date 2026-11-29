@@ -5,14 +5,12 @@ import { AboutView } from "./AboutView";
 import { ActivitySidebar } from "./ActivitySidebar";
 import { GuidedStepsRow } from "./GuidedStepsRow";
 import { HeaderBar } from "./HeaderBar";
-import { HowItWorksView } from "./HowItWorksView";
 import { ScenarioUserBar } from "./ScenarioUserBar";
 import { SlidingWindowCanvas } from "./SlidingWindowCanvas";
 import {
   ActivePacket,
   EngineType,
   LogTimestampEntry,
-  NavTab,
   RequestRecord,
   SCENARIOS,
   Scenario,
@@ -36,7 +34,7 @@ function getStateKey(
 }
 
 export function RateLimiterLab() {
-  const [activeTab, setActiveTab] = useState<NavTab>("simulator");
+  const [activeTab, setActiveTab] = useState<"simulator" | "about">("simulator");
   const [scenarioId, setScenarioId] = useState<string>(SCENARIOS[0].id);
   const [userId, setUserId] = useState<string>(USERS[0].id);
   const [engine, setEngine] = useState<EngineType>("memory");
@@ -494,7 +492,7 @@ export function RateLimiterLab() {
     setEngine(nextEngine);
   };
 
-  const handleTabChange = (tab: NavTab) => {
+  const handleTabChange = (tab: "simulator" | "about") => {
     if (tab !== "simulator") {
       setIsAutoSending(false);
       clearScheduledBursts();
@@ -572,12 +570,6 @@ export function RateLimiterLab() {
             />
           </div>
         </>
-      )}
-
-      {activeTab === "how-it-works" && (
-        <main className="flex-1 min-h-0 overflow-hidden flex items-center justify-center p-4">
-          <HowItWorksView onBackToSim={() => setActiveTab("simulator")} />
-        </main>
       )}
 
       {activeTab === "about" && (
