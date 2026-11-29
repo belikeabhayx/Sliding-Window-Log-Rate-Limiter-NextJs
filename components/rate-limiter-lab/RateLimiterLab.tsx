@@ -61,6 +61,11 @@ export function RateLimiterLab() {
   const currentState =
     stateByKey[currentKey] ?? createInitialUserState(activeScenario);
 
+  const activeStateKeyRef = useRef<string>(currentKey);
+  useEffect(() => {
+    activeStateKeyRef.current = currentKey;
+  }, [currentKey]);
+
   const hasActiveEntries = Object.values(stateByKey).some((st) =>
     st.entries.some((e) => e.expiresAt > now)
   );
@@ -140,10 +145,12 @@ export function RateLimiterLab() {
           typeof data.retryAfterMs === "number" ? data.retryAfterMs : 0;
 
         const packetId = `${recordedAt}-${Math.random().toString(36).slice(2, 8)}`;
-        setPackets((prev) => [
-          ...prev.slice(-14),
-          { id: packetId, allowed, createdAt: recordedAt },
-        ]);
+        if (key === activeStateKeyRef.current) {
+          setPackets((prev) => [
+            ...prev.slice(-14),
+            { id: packetId, allowed, createdAt: recordedAt },
+          ]);
+        }
 
         setStateByKey((prev) => {
           const prevState = prev[key] ?? createInitialUserState(targetScenario);
