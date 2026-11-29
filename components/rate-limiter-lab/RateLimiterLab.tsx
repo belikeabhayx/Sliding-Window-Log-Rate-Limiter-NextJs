@@ -117,6 +117,7 @@ export function RateLimiterLab() {
         return;
       }
       const versionAtStart = runVersionByKeyRef.current[key] ?? 0;
+      const sentAt = Date.now();
       const start = performance.now();
 
       try {
@@ -165,6 +166,10 @@ export function RateLimiterLab() {
         }
 
         const recordedAt = Date.now();
+        const estimatedEvalAt = Math.min(
+          recordedAt,
+          sentAt + Math.round(latencyMs / 2)
+        );
         setNow(recordedAt);
 
         const allowed = Boolean(data.allowed);
@@ -198,9 +203,9 @@ export function RateLimiterLab() {
             const additions: LogTimestampEntry[] = Array.from(
               { length: targetCost },
               (_, i) => ({
-                id: `${recordedAt}-${i}-${Math.random().toString(36).slice(2, 7)}`,
-                recordedAt,
-                expiresAt: recordedAt + targetScenario.windowMs,
+                id: `${estimatedEvalAt}-${i}-${Math.random().toString(36).slice(2, 7)}`,
+                recordedAt: estimatedEvalAt,
+                expiresAt: estimatedEvalAt + targetScenario.windowMs,
               })
             );
             nextEntries = [...prunedEntries, ...additions];
@@ -259,7 +264,7 @@ export function RateLimiterLab() {
               blocked: prevState.blocked + (allowed ? 0 : 1),
               entries: nextEntries,
               recentRequests: [record, ...prevState.recentRequests].slice(0, 50),
-              retryUntil: allowed ? 0 : recordedAt + retryAfterMs,
+              retryUntil: allowed ? 0 : estimatedEvalAt + retryAfterMs,
               explanation,
             },
           };
