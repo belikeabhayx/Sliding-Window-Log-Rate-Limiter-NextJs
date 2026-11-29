@@ -3,6 +3,7 @@ import { SlidingWindowRateLimiter } from "../../../lib/rate-limiter/core/limiter
 import { MemoryStorage } from "../../../lib/rate-limiter/storage/memory";
 import { RedisStorage } from "../../../lib/rate-limiter/storage/redis";
 import { SystemClock } from "../../../lib/rate-limiter/core/clock";
+import { rateLimitKeyOf } from "../../../lib/rate-limiter/utils/brand";
 
 // Initialize singleton rate limiters for both persistence modes
 const memoryStorage = new MemoryStorage();
@@ -28,16 +29,19 @@ export async function POST(request: Request) {
     if (typeof windowMs !== "number" || windowMs <= 0) {
       return NextResponse.json({ error: "windowMs must be a positive number" }, { status: 400 });
     }
+    if (typeof cost !== "number" || !Number.isInteger(cost) || cost < 1) {
+      return NextResponse.json({ error: "cost must be a positive integer" }, { status: 400 });
+    }
 
     // 2. Resolve target limiter engine
     const limiter = engine === "redis" ? redisRateLimiter : localRateLimiter;
+    const now = Date.now();
 
     // 3. Perform Rate Limit Evaluation
     const decision = await limiter.limit(
-
       {
         identifier,
-        timestamp: Date.now(),
+        timestamp: now,
         cost,
       },
       {
@@ -46,7 +50,7 @@ export async function POST(request: Request) {
       }
     );
 
-    // 3. Set standard HTTP RFC headers
+    // 4. Set standard HTTP RFC headers
     const headers = new Headers({
       "X-RateLimit-Limit": limit.toString(),
       "X-RateLimit-Remaining": decision.remaining.toString(),
@@ -64,6 +68,7 @@ export async function POST(request: Request) {
           remaining: decision.remaining,
           resetMs: decision.resetMs,
           retryAfterMs: decision.retryAfterMs,
+          timestamp: now,
         },
         {
           status: 429,
@@ -78,17 +83,35 @@ export async function POST(request: Request) {
         remaining: decision.remaining,
         resetMs: decision.resetMs,
         retryAfterMs: 0,
+        timestamp: now,
       },
       {
         status: 200,
         headers,
       }
     );
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Internal Server Error";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
 
-  } catch (error: any) {
-    return NextResponse.json(
-      { error: error.message || "Internal Server Error" },
-      { status: 500 }
-    );
+export async function DELETE(request: Request) {
+  try {
+    const body = await request.json();
+    const { identifier, engine = "memory" } = body;
+
+    if (!identifier || typeof identifier !== "string") {
+      return NextResponse.json({ error: "Missing or invalid identifier" }, { status: 400 });
+    }
+
+    const key = rateLimitKeyOf(`rate-limit:${identifier}`);
+    const storage = engine === "redis" ? redisStorage : memoryStorage;
+    await storage.reset(key);
+
+    return NextResponse.json({ reset: true, identifier, engine }, { status: 200 });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Internal Server Error";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

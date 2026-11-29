@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { POST } from "../../../app/api/check/route";
+import { POST, DELETE } from "../../../app/api/check/route";
 
 describe("Next.js API Route Handler", () => {
   it("should return 200 and set rate limit headers when allowed", async () => {
@@ -59,5 +59,35 @@ describe("Next.js API Route Handler", () => {
     });
     const res = await POST(req);
     expect(res.status).toBe(400);
+  });
+
+  it("should clear the sliding log on DELETE so subsequent requests are allowed", async () => {
+    const identifier = "test-reset-ip";
+    const postBody = JSON.stringify({
+      identifier,
+      limit: 1,
+      windowMs: 10000,
+    });
+
+    const res1 = await POST(new Request("http://localhost/api/check", { method: "POST", body: postBody }));
+    expect(res1.status).toBe(200);
+
+    const res2 = await POST(new Request("http://localhost/api/check", { method: "POST", body: postBody }));
+    expect(res2.status).toBe(429);
+
+    const delRes = await DELETE(
+      new Request("http://localhost/api/check", {
+        method: "DELETE",
+        body: JSON.stringify({ identifier, engine: "memory" }),
+      })
+    );
+    expect(delRes.status).toBe(200);
+    const delData = await delRes.json();
+    expect(delData.reset).toBe(true);
+
+    const res3 = await POST(new Request("http://localhost/api/check", { method: "POST", body: postBody }));
+    expect(res3.status).toBe(200);
+    const res3Data = await res3.json();
+    expect(res3Data.allowed).toBe(true);
   });
 });

@@ -1,0 +1,405 @@
+"use client";
+
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { AboutView } from "./AboutView";
+import { ActivitySidebar } from "./ActivitySidebar";
+import { GuidedStepsRow } from "./GuidedStepsRow";
+import { HeaderBar } from "./HeaderBar";
+import { HowItWorksView } from "./HowItWorksView";
+import { ScenarioUserBar } from "./ScenarioUserBar";
+import { SlidingWindowCanvas } from "./SlidingWindowCanvas";
+import {
+  ActivePacket,
+  EngineType,
+  LogTimestampEntry,
+  NavTab,
+  RequestRecord,
+  SCENARIOS,
+  Scenario,
+  USERS,
+  UserProfile,
+  UserScenarioState,
+  createInitialUserState,
+  formatWindowDuration,
+} from "./types";
+
+function getStateKey(scenarioId: string, userId: string): string {
+  return `${scenarioId}:${userId}`;
+}
+
+export function RateLimiterLab() {
+  const [activeTab, setActiveTab] = useState<NavTab>("simulator");
+  const [scenarioId, setScenarioId] = useState<string>(SCENARIOS[0].id);
+  const [userId, setUserId] = useState<string>(USERS[0].id);
+  const [engine, setEngine] = useState<EngineType>("memory");
+  const [cost, setCost] = useState<number>(1);
+  const [isAutoSending, setIsAutoSending] = useState<boolean>(false);
+
+  const [stateByKey, setStateByKey] = useState<
+    Record<string, UserScenarioState>
+  >({});
+  const [packets, setPackets] = useState<ActivePacket[]>([]);
+  // Initialize to 0 so SSR and initial client render match; updated via rAF & requests
+  const [now, setNow] = useState<number>(0);
+
+  const runVersionByKeyRef = useRef<Record<string, number>>({});
+  const burstTimersRef = useRef<number[]>([]);
+
+  const activeScenario =
+    SCENARIOS.find((s) => s.id === scenarioId) ?? SCENARIOS[0];
+  const activeUser = USERS.find((u) => u.id === userId) ?? USERS[0];
+  const currentKey = getStateKey(activeScenario.id, activeUser.id);
+  const currentState =
+    stateByKey[currentKey] ?? createInitialUserState(activeScenario);
+
+  const hasActiveEntries = Object.values(stateByKey).some((st) =>
+    st.entries.some((e) => e.expiresAt > now)
+  );
+  const hasActivePackets = packets.length > 0;
+
+  // Smooth 60fps clock while timestamps or packets are active
+  useEffect(() => {
+    if (!hasActiveEntries && !hasActivePackets) return;
+
+    let frameId = 0;
+    const tick = () => {
+      const currentNow = Date.now();
+      setNow(currentNow);
+      setPackets((prev) =>
+        prev.some((p) => currentNow - p.createdAt > 650)
+          ? prev.filter((p) => currentNow - p.createdAt <= 650)
+          : prev
+      );
+      frameId = requestAnimationFrame(tick);
+    };
+
+    frameId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frameId);
+  }, [hasActiveEntries, hasActivePackets]);
+
+  const clearScheduledBursts = useCallback(() => {
+    burstTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));
+    burstTimersRef.current = [];
+  }, []);
+
+  useEffect(() => {
+    return () => clearScheduledBursts();
+  }, [clearScheduledBursts]);
+
+  const sendSingleRequest = useCallback(
+    async (
+      targetScenario: Scenario,
+      targetUser: UserProfile,
+      targetEngine: EngineType,
+      targetCost: number
+    ) => {
+      const key = getStateKey(targetScenario.id, targetUser.id);
+      const versionAtStart = runVersionByKeyRef.current[key] ?? 0;
+      const start = performance.now();
+
+      try {
+        const res = await fetch("/api/check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            identifier: key,
+            limit: targetScenario.limit,
+            windowMs: targetScenario.windowMs,
+            cost: targetCost,
+            engine: targetEngine,
+          }),
+        });
+
+        const latencyMs = Math.max(1, Math.round(performance.now() - start));
+        const data = await res.json();
+
+        // Ignore stale in-flight responses if Clear Log was clicked
+        if ((runVersionByKeyRef.current[key] ?? 0) !== versionAtStart) {
+          return;
+        }
+
+        const recordedAt = Date.now();
+        setNow(recordedAt);
+
+        const allowed = Boolean(data.allowed);
+        const remaining = typeof data.remaining === "number" ? data.remaining : 0;
+        const retryAfterMs =
+          typeof data.retryAfterMs === "number" ? data.retryAfterMs : 0;
+
+        const packetId = `${recordedAt}-${Math.random().toString(36).slice(2, 8)}`;
+        setPackets((prev) => [
+          ...prev.slice(-14),
+          { id: packetId, allowed, createdAt: recordedAt },
+        ]);
+
+        setStateByKey((prev) => {
+          const prevState = prev[key] ?? createInitialUserState(targetScenario);
+          const prunedEntries = prevState.entries.filter(
+            (e) => e.expiresAt > recordedAt
+          );
+
+          const isLikelyFailOpen =
+            targetEngine === "redis" &&
+            allowed &&
+            remaining === 0 &&
+            targetScenario.limit > targetCost &&
+            prunedEntries.length === 0;
+
+          let nextEntries: readonly LogTimestampEntry[] = prunedEntries;
+          if (allowed && !isLikelyFailOpen) {
+            const additions: LogTimestampEntry[] = Array.from(
+              { length: targetCost },
+              (_, i) => ({
+                id: `${recordedAt}-${i}-${Math.random().toString(36).slice(2, 7)}`,
+                recordedAt,
+                expiresAt: recordedAt + targetScenario.windowMs,
+              })
+            );
+            nextEntries = [...prunedEntries, ...additions];
+          }
+
+          const record: RequestRecord = {
+            id: `${recordedAt}-${Math.random().toString(36).slice(2, 8)}`,
+            timestamp: recordedAt,
+            userId: targetUser.id,
+            userName: targetUser.name,
+            allowed,
+            status: res.status,
+            cost: targetCost,
+            remaining,
+            limit: targetScenario.limit,
+            retryAfterMs,
+            latencyMs,
+            engine: targetEngine,
+          };
+
+          let explanation = prevState.explanation;
+          if (isLikelyFailOpen) {
+            explanation = {
+              title: "Redis Fail-Open Active",
+              text: "No local Redis instance responded, so failOpen: true allowed the request to preserve availability. Switch to Memory engine for local enforcement.",
+              tone: "info",
+            };
+          } else if (allowed) {
+            const windowLabel = formatWindowDuration(targetScenario.windowMs);
+            explanation = {
+              title: `200 Allowed · ${targetUser.name}`,
+              text: `Logged ${targetCost} timestamp${
+                targetCost > 1 ? "s" : ""
+              } in the ${windowLabel} sliding window. ${remaining} of ${
+                targetScenario.limit
+              } slots remaining.`,
+              tone: "allowed",
+            };
+          } else {
+            const retrySec = (retryAfterMs / 1000).toFixed(1);
+            explanation = {
+              title: `429 Blocked · ${targetUser.name}`,
+              text: `Window is full (${prunedEntries.length}/${targetScenario.limit}). Request rejected without adding to the log — next slot opens in ${retrySec}s.`,
+              tone: "blocked",
+            };
+          }
+
+          return {
+            ...prev,
+            [key]: {
+              accepted: prevState.accepted + (allowed ? 1 : 0),
+              blocked: prevState.blocked + (allowed ? 0 : 1),
+              entries: nextEntries,
+              recentRequests: [record, ...prevState.recentRequests].slice(0, 50),
+              lastRetryAfterMs: allowed ? prevState.lastRetryAfterMs : retryAfterMs,
+              explanation,
+            },
+          };
+        });
+      } catch (err) {
+        console.error("Rate limit request failed:", err);
+      }
+    },
+    []
+  );
+
+  // Auto-send loop (5 req/s = every 200ms)
+  const latestSendRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    latestSendRef.current = () => {
+      void sendSingleRequest(activeScenario, activeUser, engine, cost);
+    };
+  }, [sendSingleRequest, activeScenario, activeUser, engine, cost]);
+
+  useEffect(() => {
+    if (!isAutoSending) return;
+    const intervalId = window.setInterval(() => {
+      latestSendRef.current();
+    }, 200);
+    return () => window.clearInterval(intervalId);
+  }, [isAutoSending]);
+
+  const handleBurst = useCallback(
+    (count: number) => {
+      const targetScenario = activeScenario;
+      const targetUser = activeUser;
+      const targetEngine = engine;
+      const targetCost = cost;
+
+      for (let i = 0; i < count; i++) {
+        const timerId = window.setTimeout(() => {
+          void sendSingleRequest(
+            targetScenario,
+            targetUser,
+            targetEngine,
+            targetCost
+          );
+        }, i * 35);
+        burstTimersRef.current.push(timerId);
+      }
+    },
+    [activeScenario, activeUser, engine, cost, sendSingleRequest]
+  );
+
+  const handleClearLog = useCallback(async () => {
+    clearScheduledBursts();
+    setIsAutoSending(false);
+    const key = currentKey;
+    runVersionByKeyRef.current[key] =
+      (runVersionByKeyRef.current[key] ?? 0) + 1;
+
+    setPackets([]);
+    setStateByKey((prev) => ({
+      ...prev,
+      [key]: {
+        ...createInitialUserState(activeScenario),
+        explanation: {
+          title: `Cleared ${activeUser.name}'s Log`,
+          text: `Deleted all logged timestamps for ${activeUser.name} in ${activeScenario.name}. Ready for fresh requests.`,
+          tone: "info",
+        },
+      },
+    }));
+
+    try {
+      await fetch("/api/check", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier: key, engine }),
+      });
+    } catch (err) {
+      console.error("Failed to reset key:", err);
+    }
+  }, [
+    clearScheduledBursts,
+    currentKey,
+    activeScenario,
+    activeUser.name,
+    engine,
+  ]);
+
+  const handleSelectScenario = (nextScenarioId: string) => {
+    if (nextScenarioId === scenarioId) return;
+    clearScheduledBursts();
+    setIsAutoSending(false);
+    setPackets([]);
+    setScenarioId(nextScenarioId);
+  };
+
+  const handleSelectUser = (nextUserId: string) => {
+    if (nextUserId === userId) return;
+    clearScheduledBursts();
+    setPackets([]);
+    setUserId(nextUserId);
+  };
+
+  const handleTabChange = (tab: NavTab) => {
+    if (tab !== "simulator") {
+      setIsAutoSending(false);
+      clearScheduledBursts();
+    }
+    setActiveTab(tab);
+  };
+
+  return (
+    <div className="h-screen w-screen overflow-hidden flex flex-col bg-slate-50 text-slate-900">
+      <HeaderBar
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+        engine={engine}
+        onEngineChange={setEngine}
+      />
+
+      {activeTab === "simulator" && (
+        <>
+          <ScenarioUserBar
+            scenarios={SCENARIOS}
+            activeScenarioId={activeScenario.id}
+            onSelectScenario={handleSelectScenario}
+            users={USERS}
+            activeUserId={activeUser.id}
+            onSelectUser={handleSelectUser}
+          />
+
+          <div className="flex-1 min-h-0 min-w-0 flex flex-row overflow-hidden">
+            <main className="flex-1 min-h-0 min-w-0 p-4 flex flex-col gap-3.5 overflow-hidden">
+              <SlidingWindowCanvas
+                scenario={activeScenario}
+                user={activeUser}
+                entries={currentState.entries}
+                accepted={currentState.accepted}
+                blocked={currentState.blocked}
+                lastRetryAfterMs={currentState.lastRetryAfterMs}
+                now={now}
+                packets={packets}
+                cost={cost}
+                onCostChange={setCost}
+                isAutoSending={isAutoSending}
+                onToggleAutoSend={() => setIsAutoSending((v) => !v)}
+                onSendOne={() =>
+                  void sendSingleRequest(
+                    activeScenario,
+                    activeUser,
+                    engine,
+                    cost
+                  )
+                }
+                onBurst={handleBurst}
+                onClearLog={() => void handleClearLog()}
+              />
+
+              <GuidedStepsRow
+                onSendOne={() =>
+                  void sendSingleRequest(
+                    activeScenario,
+                    activeUser,
+                    engine,
+                    cost
+                  )
+                }
+                onBurst20={() => handleBurst(20)}
+                onSwitchToBob={() => handleSelectUser("bob")}
+              />
+            </main>
+
+            <ActivitySidebar
+              explanation={currentState.explanation}
+              accepted={currentState.accepted}
+              blocked={currentState.blocked}
+              recentRequests={currentState.recentRequests}
+              engine={engine}
+            />
+          </div>
+        </>
+      )}
+
+      {activeTab === "how-it-works" && (
+        <main className="flex-1 min-h-0 overflow-hidden flex items-center justify-center p-4">
+          <HowItWorksView onBackToSim={() => setActiveTab("simulator")} />
+        </main>
+      )}
+
+      {activeTab === "about" && (
+        <main className="flex-1 min-h-0 overflow-hidden flex items-center justify-center p-4">
+          <AboutView onBackToSim={() => setActiveTab("simulator")} />
+        </main>
+      )}
+    </div>
+  );
+}
