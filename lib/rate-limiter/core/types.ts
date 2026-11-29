@@ -11,7 +11,7 @@ export interface RateLimitConfig {
  */
 export interface RateLimitRequest {
   readonly identifier: string; // Unique key representing the client (e.g., IP, User ID)
-  readonly timestamp: number;  // The epoch timestamp in milliseconds of the request
+  readonly timestamp?: number; // Optional epoch timestamp in ms (defaults to injected clock)
   readonly cost?: number;      // The resource cost of the request (defaults to 1)
 }
 

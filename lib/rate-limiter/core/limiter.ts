@@ -24,20 +24,23 @@ export class SlidingWindowRateLimiter implements RateLimiter {
     config: RateLimitConfig
   ): Promise<RateLimitResponse> {
     // 1. Validation Constraints
-    if (config.limit <= 0) {
+    if (!Number.isFinite(config.limit) || config.limit <= 0) {
       throw new Error("Rate limit must be greater than 0");
     }
-    if (config.windowMs <= 0) {
+    if (!Number.isFinite(config.windowMs) || config.windowMs <= 0) {
       throw new Error("Window duration must be greater than 0");
     }
     const cost = request.cost ?? 1;
-    if (cost < 0) {
-      throw new Error("Request cost cannot be negative");
+    if (!Number.isInteger(cost) || cost < 0) {
+      throw new Error("Request cost must be a non-negative integer");
     }
 
     // 2. Map domain parameters to branded types
     const key = rateLimitKeyOf(`rate-limit:${request.identifier}`);
-    const now = timestampMsOf(request.timestamp);
+    const now =
+      request.timestamp !== undefined
+        ? timestampMsOf(request.timestamp)
+        : this.clock.now();
     const windowMs = durationMsOf(config.windowMs);
 
     // 3. Atomically update storage state

@@ -75,5 +75,23 @@ describe("SlidingWindowRateLimiter Orchestration", () => {
     await expect(
       limiter.limit({ identifier: "user-1", timestamp: clock.now() }, { limit: 5, windowMs: -10 })
     ).rejects.toThrow("Window duration must be greater than 0");
+
+    await expect(
+      limiter.limit({ identifier: "user-1", timestamp: clock.now(), cost: 1.5 }, { limit: 5, windowMs: 1000 })
+    ).rejects.toThrow("Request cost must be a non-negative integer");
+  });
+
+  it("should fall back to injected clock when timestamp is omitted", async () => {
+    const clock = new VirtualClock(2000);
+    const storage = new MemoryStorage();
+    const limiter = new SlidingWindowRateLimiter(storage, clock);
+
+    const res = await limiter.limit({ identifier: "user-clock" }, { limit: 1, windowMs: 1000 });
+    expect(res.allowed).toBe(true);
+    expect(res.resetMs).toBe(3000);
+
+    clock.advanceBy(1500);
+    const res2 = await limiter.limit({ identifier: "user-clock" }, { limit: 1, windowMs: 1000 });
+    expect(res2.allowed).toBe(true);
   });
 });
