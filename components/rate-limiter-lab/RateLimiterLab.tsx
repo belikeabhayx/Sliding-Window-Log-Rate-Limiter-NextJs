@@ -23,8 +23,16 @@ import {
   formatWindowDuration,
 } from "./types";
 
-function getStateKey(scenarioId: string, userId: string): string {
+function getIdentifier(scenarioId: string, userId: string): string {
   return `${scenarioId}:${userId}`;
+}
+
+function getStateKey(
+  scenarioId: string,
+  userId: string,
+  engine: EngineType
+): string {
+  return `${engine}:${scenarioId}:${userId}`;
 }
 
 export function RateLimiterLab() {
@@ -48,7 +56,8 @@ export function RateLimiterLab() {
   const activeScenario =
     SCENARIOS.find((s) => s.id === scenarioId) ?? SCENARIOS[0];
   const activeUser = USERS.find((u) => u.id === userId) ?? USERS[0];
-  const currentKey = getStateKey(activeScenario.id, activeUser.id);
+  const currentIdentifier = getIdentifier(activeScenario.id, activeUser.id);
+  const currentKey = getStateKey(activeScenario.id, activeUser.id, engine);
   const currentState =
     stateByKey[currentKey] ?? createInitialUserState(activeScenario);
 
@@ -96,7 +105,8 @@ export function RateLimiterLab() {
       targetEngine: EngineType,
       targetCost: number
     ) => {
-      const key = getStateKey(targetScenario.id, targetUser.id);
+      const identifier = getIdentifier(targetScenario.id, targetUser.id);
+      const key = getStateKey(targetScenario.id, targetUser.id, targetEngine);
       const versionAtStart = runVersionByKeyRef.current[key] ?? 0;
       const start = performance.now();
 
@@ -105,7 +115,7 @@ export function RateLimiterLab() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            identifier: key,
+            identifier,
             limit: targetScenario.limit,
             windowMs: targetScenario.windowMs,
             cost: targetCost,
@@ -284,7 +294,7 @@ export function RateLimiterLab() {
       await fetch("/api/check", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier: key, engine }),
+        body: JSON.stringify({ identifier: currentIdentifier, engine }),
       });
     } catch (err) {
       console.error("Failed to reset key:", err);
@@ -292,6 +302,7 @@ export function RateLimiterLab() {
   }, [
     clearScheduledBursts,
     currentKey,
+    currentIdentifier,
     activeScenario,
     activeUser.name,
     engine,
@@ -312,6 +323,14 @@ export function RateLimiterLab() {
     setUserId(nextUserId);
   };
 
+  const handleEngineChange = (nextEngine: EngineType) => {
+    if (nextEngine === engine) return;
+    clearScheduledBursts();
+    setIsAutoSending(false);
+    setPackets([]);
+    setEngine(nextEngine);
+  };
+
   const handleTabChange = (tab: NavTab) => {
     if (tab !== "simulator") {
       setIsAutoSending(false);
@@ -326,7 +345,7 @@ export function RateLimiterLab() {
         activeTab={activeTab}
         onTabChange={handleTabChange}
         engine={engine}
-        onEngineChange={setEngine}
+        onEngineChange={handleEngineChange}
       />
 
       {activeTab === "simulator" && (
