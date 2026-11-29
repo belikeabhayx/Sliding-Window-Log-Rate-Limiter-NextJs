@@ -52,6 +52,7 @@ export function RateLimiterLab() {
 
   const runVersionByKeyRef = useRef<Record<string, number>>({});
   const burstTimersRef = useRef<number[]>([]);
+  const clearingKeysRef = useRef<Set<string>>(new Set());
 
   const activeScenario =
     SCENARIOS.find((s) => s.id === scenarioId) ?? SCENARIOS[0];
@@ -112,6 +113,9 @@ export function RateLimiterLab() {
     ) => {
       const identifier = getIdentifier(targetScenario.id, targetUser.id);
       const key = getStateKey(targetScenario.id, targetUser.id, targetEngine);
+      if (clearingKeysRef.current.has(key)) {
+        return;
+      }
       const versionAtStart = runVersionByKeyRef.current[key] ?? 0;
       const start = performance.now();
 
@@ -338,14 +342,53 @@ export function RateLimiterLab() {
       },
     }));
 
+    clearingKeysRef.current.add(key);
     try {
-      await fetch("/api/check", {
+      const res = await fetch("/api/check", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ identifier: currentIdentifier, engine }),
       });
+      if (!res.ok) {
+        const body: Record<string, unknown> = await res.json().catch(() => ({}));
+        const errMsg =
+          typeof body.error === "string"
+            ? body.error
+            : `Failed to clear backend log (HTTP ${res.status}).`;
+        setStateByKey((prev) => {
+          const prevState = prev[key] ?? createInitialUserState(activeScenario);
+          return {
+            ...prev,
+            [key]: {
+              ...prevState,
+              explanation: {
+                title: "Clear Log Failed",
+                text: errMsg,
+                tone: "blocked",
+              },
+            },
+          };
+        });
+      }
     } catch (err) {
-      console.error("Failed to reset key:", err);
+      const errMsg =
+        err instanceof Error ? err.message : "Network error while clearing log.";
+      setStateByKey((prev) => {
+        const prevState = prev[key] ?? createInitialUserState(activeScenario);
+        return {
+          ...prev,
+          [key]: {
+            ...prevState,
+            explanation: {
+              title: "Clear Log Failed",
+              text: errMsg,
+              tone: "blocked",
+            },
+          },
+        };
+      });
+    } finally {
+      clearingKeysRef.current.delete(key);
     }
   }, [
     clearScheduledBursts,

@@ -90,4 +90,40 @@ describe("Next.js API Route Handler", () => {
     const res3Data = await res3.json();
     expect(res3Data.allowed).toBe(true);
   });
+
+  it("should return 400 on malformed JSON, invalid engine, or oversized cost", async () => {
+    const badJsonRes = await POST(
+      new Request("http://localhost/api/check", {
+        method: "POST",
+        body: "{not-valid-json",
+      })
+    );
+    expect(badJsonRes.status).toBe(400);
+
+    const badEngineRes = await POST(
+      new Request("http://localhost/api/check", {
+        method: "POST",
+        body: JSON.stringify({
+          identifier: "test-bad-engine",
+          limit: 5,
+          windowMs: 5000,
+          engine: "postgres",
+        }),
+      })
+    );
+    expect(badEngineRes.status).toBe(400);
+
+    const badCostRes = await POST(
+      new Request("http://localhost/api/check", {
+        method: "POST",
+        body: JSON.stringify({
+          identifier: "test-bad-cost",
+          limit: 5,
+          windowMs: 5000,
+          cost: 50000,
+        }),
+      })
+    );
+    expect(badCostRes.status).toBe(400);
+  });
 });

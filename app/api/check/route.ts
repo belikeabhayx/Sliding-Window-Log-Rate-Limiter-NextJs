@@ -14,23 +14,52 @@ const localRateLimiter = new SlidingWindowRateLimiter(memoryStorage, systemClock
 const redisStorage = new RedisStorage();
 const redisRateLimiter = new SlidingWindowRateLimiter(redisStorage, systemClock, { failOpen: true });
 
+const MAX_LIMIT = 10000;
+const MAX_COST = 1000;
+
+async function parseJsonBody(
+  request: Request
+): Promise<Record<string, unknown> | null> {
+  try {
+    const parsed: unknown = await request.json();
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      return null;
+    }
+    return parsed as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    const body = await parseJsonBody(request);
+    if (!body) {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
     const { identifier, limit, windowMs, cost = 1, engine = "memory" } = body;
 
     // 1. Basic Schema Validation
     if (!identifier || typeof identifier !== "string") {
       return NextResponse.json({ error: "Missing or invalid identifier" }, { status: 400 });
     }
-    if (typeof limit !== "number" || limit <= 0) {
-      return NextResponse.json({ error: "Limit must be a positive number" }, { status: 400 });
+    if (typeof limit !== "number" || !Number.isFinite(limit) || limit <= 0 || limit > MAX_LIMIT) {
+      return NextResponse.json(
+        { error: `Limit must be a finite number between 1 and ${MAX_LIMIT}` },
+        { status: 400 }
+      );
     }
-    if (typeof windowMs !== "number" || windowMs <= 0) {
-      return NextResponse.json({ error: "windowMs must be a positive number" }, { status: 400 });
+    if (typeof windowMs !== "number" || !Number.isFinite(windowMs) || windowMs <= 0) {
+      return NextResponse.json({ error: "windowMs must be a positive finite number" }, { status: 400 });
     }
-    if (typeof cost !== "number" || !Number.isInteger(cost) || cost < 1) {
-      return NextResponse.json({ error: "cost must be a positive integer" }, { status: 400 });
+    if (typeof cost !== "number" || !Number.isInteger(cost) || cost < 1 || cost > MAX_COST) {
+      return NextResponse.json(
+        { error: `cost must be an integer between 1 and ${MAX_COST}` },
+        { status: 400 }
+      );
+    }
+    if (engine !== "memory" && engine !== "redis") {
+      return NextResponse.json({ error: "engine must be 'memory' or 'redis'" }, { status: 400 });
     }
 
     // 2. Resolve target limiter engine
@@ -98,16 +127,26 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
-    const body = await request.json();
+    const body = await parseJsonBody(request);
+    if (!body) {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
     const { identifier, engine = "memory" } = body;
 
     if (!identifier || typeof identifier !== "string") {
       return NextResponse.json({ error: "Missing or invalid identifier" }, { status: 400 });
     }
+    if (engine !== "memory" && engine !== "redis") {
+      return NextResponse.json({ error: "engine must be 'memory' or 'redis'" }, { status: 400 });
+    }
 
     const key = rateLimitKeyOf(`rate-limit:${identifier}`);
     const storage = engine === "redis" ? redisStorage : memoryStorage;
-    await storage.reset(key);
+    const resetResult = await storage.reset(key);
+
+    if (!resetResult.ok) {
+      return NextResponse.json({ error: resetResult.error.message }, { status: 503 });
+    }
 
     return NextResponse.json({ reset: true, identifier, engine }, { status: 200 });
   } catch (error: unknown) {
