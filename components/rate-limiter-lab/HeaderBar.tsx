@@ -6,42 +6,15 @@ import { EngineType, NavTab } from "./types";
 
 interface HeaderBarProps {
   activeTab: NavTab;
-  onTabChange?: (tab: "simulator" | "about") => void;
   engine?: EngineType;
   onEngineChange?: (engine: EngineType) => void;
 }
 
 export function HeaderBar({
   activeTab,
-  onTabChange,
   engine,
   onEngineChange,
 }: HeaderBarProps) {
-  const brandBadge = (
-    <>
-      <span className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-2xs">
-        <svg
-          className="w-4 h-4"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M4 6h16" />
-          <path d="M4 12h10" />
-          <path d="M4 18h14" />
-          <circle cx="18" cy="12" r="2" />
-        </svg>
-      </span>
-      <span className="font-semibold text-slate-900 text-sm tracking-tight">
-        Rate Limiter Lab
-      </span>
-    </>
-  );
-
   const navLinkClass = (isActive: boolean) =>
     `px-3 py-1.5 rounded-lg text-sm transition-colors cursor-pointer whitespace-nowrap ${
       isActive
@@ -52,42 +25,40 @@ export function HeaderBar({
   return (
     <header className="h-14 border-b border-slate-200 bg-white px-5 flex items-center justify-between gap-4 shrink-0">
       <div className="flex items-center gap-6 min-w-0">
-        {onTabChange ? (
-          <button
-            type="button"
-            onClick={() => onTabChange("simulator")}
-            className="flex items-center gap-2.5 cursor-pointer shrink-0"
-          >
-            {brandBadge}
-          </button>
-        ) : (
-          <Link
-            href="/"
-            className="flex items-center gap-2.5 cursor-pointer shrink-0"
-          >
-            {brandBadge}
-          </Link>
-        )}
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 cursor-pointer shrink-0"
+        >
+          <span className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-2xs">
+            <svg
+              className="w-4 h-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 6h16" />
+              <path d="M4 12h10" />
+              <path d="M4 18h14" />
+              <circle cx="18" cy="12" r="2" />
+            </svg>
+          </span>
+          <span className="font-semibold text-slate-900 text-sm tracking-tight">
+            Rate Limiter Lab
+          </span>
+        </Link>
 
         <nav className="flex items-center gap-1" aria-label="Primary navigation">
-          {onTabChange ? (
-            <button
-              type="button"
-              aria-current={activeTab === "simulator" ? "page" : undefined}
-              onClick={() => onTabChange("simulator")}
-              className={navLinkClass(activeTab === "simulator")}
-            >
-              Sliding Window Log
-            </button>
-          ) : (
-            <Link
-              href="/"
-              aria-current={activeTab === "simulator" ? "page" : undefined}
-              className={navLinkClass(activeTab === "simulator")}
-            >
-              Sliding Window Log
-            </Link>
-          )}
+          <Link
+            href="/"
+            aria-current={activeTab === "simulator" ? "page" : undefined}
+            className={navLinkClass(activeTab === "simulator")}
+          >
+            Sliding Window Log
+          </Link>
 
           <Link
             href="/how-it-works"
@@ -97,23 +68,13 @@ export function HeaderBar({
             How It Works
           </Link>
 
-          {onTabChange ? (
-            <button
-              type="button"
-              aria-current={activeTab === "about" ? "page" : undefined}
-              onClick={() => onTabChange("about")}
-              className={navLinkClass(activeTab === "about")}
-            >
-              About
-            </button>
-          ) : (
-            <Link
-              href="/how-it-works#architecture"
-              className={navLinkClass(activeTab === "about")}
-            >
-              About
-            </Link>
-          )}
+          <Link
+            href="/about"
+            aria-current={activeTab === "about" ? "page" : undefined}
+            className={navLinkClass(activeTab === "about")}
+          >
+            About
+          </Link>
         </nav>
       </div>
 

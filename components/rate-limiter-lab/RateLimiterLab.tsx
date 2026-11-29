@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { AboutView } from "./AboutView";
 import { ActivitySidebar } from "./ActivitySidebar";
 import { GuidedStepsRow } from "./GuidedStepsRow";
 import { HeaderBar } from "./HeaderBar";
@@ -34,7 +33,6 @@ function getStateKey(
 }
 
 export function RateLimiterLab() {
-  const [activeTab, setActiveTab] = useState<"simulator" | "about">("simulator");
   const [scenarioId, setScenarioId] = useState<string>(SCENARIOS[0].id);
   const [userId, setUserId] = useState<string>(USERS[0].id);
   const [engine, setEngine] = useState<EngineType>("memory");
@@ -492,91 +490,62 @@ export function RateLimiterLab() {
     setEngine(nextEngine);
   };
 
-  const handleTabChange = (tab: "simulator" | "about") => {
-    if (tab !== "simulator") {
-      setIsAutoSending(false);
-      clearScheduledBursts();
-    }
-    setActiveTab(tab);
-  };
-
   return (
     <div className="h-screen w-screen overflow-hidden flex flex-col bg-slate-50 text-slate-900">
       <HeaderBar
-        activeTab={activeTab}
-        onTabChange={handleTabChange}
+        activeTab="simulator"
         engine={engine}
         onEngineChange={handleEngineChange}
       />
 
-      {activeTab === "simulator" && (
-        <>
-          <ScenarioUserBar
-            scenarios={SCENARIOS}
-            activeScenarioId={activeScenario.id}
-            onSelectScenario={handleSelectScenario}
-            users={USERS}
-            activeUserId={activeUser.id}
-            onSelectUser={handleSelectUser}
+      <ScenarioUserBar
+        scenarios={SCENARIOS}
+        activeScenarioId={activeScenario.id}
+        onSelectScenario={handleSelectScenario}
+        users={USERS}
+        activeUserId={activeUser.id}
+        onSelectUser={handleSelectUser}
+      />
+
+      <div className="flex-1 min-h-0 min-w-0 flex flex-row overflow-hidden">
+        <main className="flex-1 min-h-0 min-w-0 p-4 flex flex-col gap-3.5 overflow-hidden">
+          <SlidingWindowCanvas
+            scenario={activeScenario}
+            user={activeUser}
+            entries={currentState.entries}
+            accepted={currentState.accepted}
+            blocked={currentState.blocked}
+            retryUntil={currentState.retryUntil}
+            now={now}
+            packets={packets}
+            cost={cost}
+            onCostChange={setCost}
+            isAutoSending={isAutoSending}
+            onToggleAutoSend={() => setIsAutoSending((v) => !v)}
+            onSendOne={() =>
+              void sendSingleRequest(activeScenario, activeUser, engine, cost)
+            }
+            onBurst={handleBurst}
+            onClearLog={() => void handleClearLog()}
           />
 
-          <div className="flex-1 min-h-0 min-w-0 flex flex-row overflow-hidden">
-            <main className="flex-1 min-h-0 min-w-0 p-4 flex flex-col gap-3.5 overflow-hidden">
-              <SlidingWindowCanvas
-                scenario={activeScenario}
-                user={activeUser}
-                entries={currentState.entries}
-                accepted={currentState.accepted}
-                blocked={currentState.blocked}
-                retryUntil={currentState.retryUntil}
-                now={now}
-                packets={packets}
-                cost={cost}
-                onCostChange={setCost}
-                isAutoSending={isAutoSending}
-                onToggleAutoSend={() => setIsAutoSending((v) => !v)}
-                onSendOne={() =>
-                  void sendSingleRequest(
-                    activeScenario,
-                    activeUser,
-                    engine,
-                    cost
-                  )
-                }
-                onBurst={handleBurst}
-                onClearLog={() => void handleClearLog()}
-              />
-
-              <GuidedStepsRow
-                onSendOne={() =>
-                  void sendSingleRequest(
-                    activeScenario,
-                    activeUser,
-                    engine,
-                    cost
-                  )
-                }
-                onBurst20={() => handleBurst(20)}
-                onSwitchToBob={() => handleSelectUser("bob")}
-              />
-            </main>
-
-            <ActivitySidebar
-              explanation={currentState.explanation}
-              accepted={currentState.accepted}
-              blocked={currentState.blocked}
-              recentRequests={currentState.recentRequests}
-              engine={engine}
-            />
-          </div>
-        </>
-      )}
-
-      {activeTab === "about" && (
-        <main className="flex-1 min-h-0 overflow-hidden flex items-center justify-center p-4">
-          <AboutView onBackToSim={() => setActiveTab("simulator")} />
+          <GuidedStepsRow
+            onSendOne={() =>
+              void sendSingleRequest(activeScenario, activeUser, engine, cost)
+            }
+            onBurst20={() => handleBurst(20)}
+            onSwitchToBob={() => handleSelectUser("bob")}
+          />
         </main>
-      )}
+
+        <ActivitySidebar
+          explanation={currentState.explanation}
+          accepted={currentState.accepted}
+          blocked={currentState.blocked}
+          recentRequests={currentState.recentRequests}
+          engine={engine}
+        />
+      </div>
     </div>
   );
 }
