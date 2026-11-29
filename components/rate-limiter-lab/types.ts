@@ -54,7 +54,7 @@ export interface UserScenarioState {
   readonly blocked: number;
   readonly entries: readonly LogTimestampEntry[];
   readonly recentRequests: readonly RequestRecord[];
-  readonly lastRetryAfterMs: number;
+  readonly retryUntil: number;
   readonly explanation: ExplanationState;
 }
 
@@ -155,7 +155,7 @@ export function createInitialUserState(scenario: Scenario): UserScenarioState {
     blocked: 0,
     entries: [],
     recentRequests: [],
-    lastRetryAfterMs: 0,
+    retryUntil: 0,
     explanation: {
       text: `A Sliding Window Log records the exact timestamp of each allowed request and prunes entries older than ${formatWindowDuration(
         scenario.windowMs

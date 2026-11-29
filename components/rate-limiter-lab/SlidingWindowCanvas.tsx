@@ -15,7 +15,7 @@ interface SlidingWindowCanvasProps {
   entries: readonly LogTimestampEntry[];
   accepted: number;
   blocked: number;
-  lastRetryAfterMs: number;
+  retryUntil: number;
   now: number;
   packets: readonly ActivePacket[];
   cost: number;
@@ -52,7 +52,7 @@ export function SlidingWindowCanvas({
   entries,
   accepted,
   blocked,
-  lastRetryAfterMs,
+  retryUntil,
   now,
   packets,
   cost,
@@ -448,9 +448,12 @@ export function SlidingWindowCanvas({
               Blocked
             </div>
             <div className="text-[11px] text-slate-400 mt-0.5 tabular-nums">
-              {blocked > 0 && lastRetryAfterMs > 0
-                ? `429 · Retry in ${(lastRetryAfterMs / 1000).toFixed(1)}s`
-                : "429 · Window full"}
+              {(() => {
+                const liveRetryMs = retryUntil > now ? retryUntil - now : 0;
+                return blocked > 0 && liveRetryMs > 0
+                  ? `429 · Retry in ${(liveRetryMs / 1000).toFixed(1)}s`
+                  : "429 · Window full";
+              })()}
             </div>
           </div>
         </div>

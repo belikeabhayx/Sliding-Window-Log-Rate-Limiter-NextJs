@@ -55,11 +55,14 @@ export function RateLimiterLab() {
   const hasActiveEntries = Object.values(stateByKey).some((st) =>
     st.entries.some((e) => e.expiresAt > now)
   );
+  const hasActiveRetry = Object.values(stateByKey).some(
+    (st) => st.retryUntil > now
+  );
   const hasActivePackets = packets.length > 0;
 
-  // Smooth 60fps clock while timestamps or packets are active
+  // Smooth 60fps clock while timestamps, retry countdowns, or packets are active
   useEffect(() => {
-    if (!hasActiveEntries && !hasActivePackets) return;
+    if (!hasActiveEntries && !hasActiveRetry && !hasActivePackets) return;
 
     let frameId = 0;
     const tick = () => {
@@ -75,7 +78,7 @@ export function RateLimiterLab() {
 
     frameId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frameId);
-  }, [hasActiveEntries, hasActivePackets]);
+  }, [hasActiveEntries, hasActiveRetry, hasActivePackets]);
 
   const clearScheduledBursts = useCallback(() => {
     burstTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));
@@ -207,7 +210,7 @@ export function RateLimiterLab() {
               blocked: prevState.blocked + (allowed ? 0 : 1),
               entries: nextEntries,
               recentRequests: [record, ...prevState.recentRequests].slice(0, 50),
-              lastRetryAfterMs: allowed ? prevState.lastRetryAfterMs : retryAfterMs,
+              retryUntil: allowed ? 0 : recordedAt + retryAfterMs,
               explanation,
             },
           };
@@ -345,7 +348,7 @@ export function RateLimiterLab() {
                 entries={currentState.entries}
                 accepted={currentState.accepted}
                 blocked={currentState.blocked}
-                lastRetryAfterMs={currentState.lastRetryAfterMs}
+                retryUntil={currentState.retryUntil}
                 now={now}
                 packets={packets}
                 cost={cost}
