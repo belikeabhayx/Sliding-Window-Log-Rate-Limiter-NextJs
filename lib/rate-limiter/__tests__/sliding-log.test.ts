@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { SlidingLog, emptySlidingLog } from "../core/sliding-log";
-import { timestampMsOf, durationMsOf } from "../utils/brand";
+import { timestampMsOf } from "../utils/brand";
 
 describe("Sliding Log Pure Domain Logic", () => {
   const config = { windowMs: 1000, limit: 3 };
@@ -9,20 +9,20 @@ describe("Sliding Log Pure Domain Logic", () => {
     let state = emptySlidingLog();
 
     // First request
-    let eval1 = SlidingLog.evaluate(state, timestampMsOf(100), 1, config);
+    const eval1 = SlidingLog.evaluate(state, timestampMsOf(100), 1, config);
     expect(eval1.allowed).toBe(true);
     expect(eval1.remaining).toBe(2);
     expect(eval1.resetMs).toBe(timestampMsOf(1100));
     state = eval1.nextState;
 
     // Second request
-    let eval2 = SlidingLog.evaluate(state, timestampMsOf(200), 1, config);
+    const eval2 = SlidingLog.evaluate(state, timestampMsOf(200), 1, config);
     expect(eval2.allowed).toBe(true);
     expect(eval2.remaining).toBe(1);
     state = eval2.nextState;
 
     // Third request
-    let eval3 = SlidingLog.evaluate(state, timestampMsOf(300), 1, config);
+    const eval3 = SlidingLog.evaluate(state, timestampMsOf(300), 1, config);
     expect(eval3.allowed).toBe(true);
     expect(eval3.remaining).toBe(0);
     state = eval3.nextState;
@@ -31,12 +31,12 @@ describe("Sliding Log Pure Domain Logic", () => {
   });
 
   it("should reject requests exceeding limit and calculate retryAfterMs", () => {
-    let state = {
+    const state = {
       timestamps: [timestampMsOf(100), timestampMsOf(200), timestampMsOf(300)]
     };
 
     // Fourth request at t=500
-    let evaluation = SlidingLog.evaluate(state, timestampMsOf(500), 1, config);
+    const evaluation = SlidingLog.evaluate(state, timestampMsOf(500), 1, config);
     expect(evaluation.allowed).toBe(false);
     expect(evaluation.remaining).toBe(0);
     
@@ -47,22 +47,22 @@ describe("Sliding Log Pure Domain Logic", () => {
   });
 
   it("should prune old timestamps dynamically", () => {
-    let state = {
+    const state = {
       timestamps: [timestampMsOf(100), timestampMsOf(200), timestampMsOf(300)]
     };
 
     // Request at t=1150. Window is [150, 1150]. t=100 should be pruned.
-    let evaluation = SlidingLog.evaluate(state, timestampMsOf(1150), 1, config);
+    const evaluation = SlidingLog.evaluate(state, timestampMsOf(1150), 1, config);
     expect(evaluation.allowed).toBe(true);
     expect(evaluation.remaining).toBe(0);
     expect(evaluation.nextState.timestamps).toEqual([200, 300, 1150]);
   });
 
   it("should handle custom cost parameters", () => {
-    let state = emptySlidingLog();
+    const state = emptySlidingLog();
 
     // Heavy request costing 2 units
-    let evaluation = SlidingLog.evaluate(state, timestampMsOf(100), 2, config);
+    const evaluation = SlidingLog.evaluate(state, timestampMsOf(100), 2, config);
     expect(evaluation.allowed).toBe(true);
     expect(evaluation.remaining).toBe(1);
     expect(evaluation.nextState.timestamps).toEqual([100, 100]);

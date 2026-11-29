@@ -19,9 +19,14 @@ vi.mock("ioredis", () => {
   };
 });
 
+type MockRedisClient = Redis & {
+  evaluateSlidingLog: ReturnType<typeof vi.fn>;
+  quit: ReturnType<typeof vi.fn>;
+};
+
 describe("RedisStorage Integration & Setup", () => {
   it("should initialize using provided client instance", async () => {
-    const mockClient = new Redis() as any;
+    const mockClient = new Redis() as unknown as MockRedisClient;
     const storage = new RedisStorage({ client: mockClient });
 
     expect(storage).toBeDefined();
@@ -37,7 +42,7 @@ describe("RedisStorage Integration & Setup", () => {
   });
 
   it("should execute and parse evaluateSlidingLog response values", async () => {
-    const mockClient = new Redis() as any;
+    const mockClient = new Redis() as unknown as MockRedisClient;
     const storage = new RedisStorage({ client: mockClient });
 
     const res = await storage.update(

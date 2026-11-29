@@ -9,6 +9,12 @@ export interface RedisStorageConfig {
   readonly options?: RedisOptions;
 }
 
+interface SlidingLogRedis extends Redis {
+  evaluateSlidingLog(
+    ...args: string[]
+  ): Promise<[number, number, number, number]>;
+}
+
 const SLIDING_LOG_LUA = `
 local key = KEYS[1]
 local now = tonumber(ARGV[1])
@@ -120,7 +126,7 @@ export class RedisStorage implements Storage {
   ): Promise<Result<StorageUpdateResult, RateLimitDomainError>> {
     return this.safeCall(async () => {
       const randSuffix = Math.random().toString(36).slice(2, 10);
-      const result = await (this.redis as any).evaluateSlidingLog(
+      const result = await (this.redis as SlidingLogRedis).evaluateSlidingLog(
         key,
         now.toString(),
         cost.toString(),
@@ -129,7 +135,7 @@ export class RedisStorage implements Storage {
         randSuffix
       );
 
-      const [allowedVal, remaining, resetMs, retryAfterMs] = result as [number, number, number, number];
+      const [allowedVal, remaining, resetMs, retryAfterMs] = result;
 
       return {
         allowed: allowedVal === 1,

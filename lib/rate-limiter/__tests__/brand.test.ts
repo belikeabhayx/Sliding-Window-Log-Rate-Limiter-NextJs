@@ -4,7 +4,6 @@ import {
   rateLimitKeyOf,
   timestampMsOf,
   durationMsOf,
-  type ClientId,
   type RateLimitKey,
 } from "../utils/brand";
 

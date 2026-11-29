@@ -15,7 +15,7 @@ describe("Storage Interface Type Conformance", () => {
           retryAfterMs: durationMsOf(0),
         });
       },
-      reset: async (key): Promise<Result<void, RateLimitDomainError>> => {
+      reset: async (): Promise<Result<void, RateLimitDomainError>> => {
         return ok(undefined);
       },
     };
